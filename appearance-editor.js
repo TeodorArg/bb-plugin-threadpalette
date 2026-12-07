@@ -35,7 +35,7 @@ function colorField(label, value, set) {
     }));
 }
 
-export default function AppearanceEditor({ project, initial, onSave, onClose }) {
+export default function AppearanceEditor({ project, initial, showGeneralThreadsPosition, onSave, onClose }) {
   const dialog = useRef(null);
   const tabs = useRef({});
   const id = useId();
@@ -113,6 +113,7 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
       if (draft.iconColor) settings.iconColor = draft.iconColor;
       if (draft.nameColor) settings.nameColor = draft.nameColor;
       if (draft.bold) settings.bold = true;
+      if (draft.generalThreadsPosition === "below") settings.generalThreadsPosition = "below";
       await onSave(settings);
       onClose();
     } catch {
@@ -159,7 +160,12 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
       colorField("Name color", draft.nameColor || themeColor, nameColor => update({ nameColor })),
       h("label", { className: "threadpalette-appearance-bold" },
         h("input", { type: "checkbox", checked: Boolean(draft.bold), onChange: event => update({ bold: event.target.checked }) }),
-        "Bold project name")),
+        "Bold project name"),
+      showGeneralThreadsPosition && h("label", { className: "threadpalette-appearance-line" }, "General Threads position",
+        h("select", {
+          value: draft.generalThreadsPosition || "above",
+          onChange: event => update({ generalThreadsPosition: event.target.value }),
+        }, h("option", { value: "above" }, "Above projects"), h("option", { value: "below" }, "Below projects")))),
 
     h("footer", null,
       error && h("p", { role: "alert" }, error),

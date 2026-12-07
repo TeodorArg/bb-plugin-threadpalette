@@ -8,6 +8,7 @@ import {
   experimental_useSidebarThreadSplit as useThreadSplit,
   ThreadTitle,
   useBbNavigate,
+  useSettings,
   useSidebarThreadDraft,
   useSidebarThreadRowStatus,
 } from "@get-bb/plugin-sdk/app";
@@ -44,7 +45,7 @@ function ThreadRow({ thread, projectName, activeThreadId, shortcutTarget, onNavi
       h(ThreadMenu, { thread, trigger: menuTrigger })));
 }
 
-function ProjectHeading({ project, open, toggle, newThread, appearance, ready, save }) {
+function ProjectHeading({ project, open, toggle, newThread, appearance, ready, save, showGeneralThreadsPosition }) {
   const [editing, setEditing] = useState(false);
   const editLabel = "Edit appearance for " + project.name;
   return h("div", { className: "threadpalette-project-heading" },
@@ -68,16 +69,26 @@ function ProjectHeading({ project, open, toggle, newThread, appearance, ready, s
       type: "button", className: "threadpalette-project-action threadpalette-project-new", "aria-label": "New thread in " + project.name,
       title: "New thread in " + project.name, onClick: newThread,
     }, h(Icon, { name: "Plus", "aria-hidden": true })),
-    editing && h(AppearanceEditor, { project, initial: appearance, onSave: settings => save({ projectId: project.id, settings }), onClose: () => setEditing(false) }));
+    editing && h(AppearanceEditor, { project, showGeneralThreadsPosition, initial: appearance, onSave: settings => save({ projectId: project.id, settings }), onClose: () => setEditing(false) }));
 }
 
 export default function ThreadList({ activeThreadId, onNavigate }) {
   const { projects, threads, status } = useSidebarThreads();
+  const { values: settings } = useSettings();
   const navigate = useBbNavigate();
   const appearances = useAppearances(projects);
   const [expanded, setExpanded] = useState(() => new Set());
+  const [collapsedGeneral, setCollapsedGeneral] = useState(null);
   const projectsById = new Map(projects.map(project => [project.id, project]));
-  const visibleProjects = projects.filter(project => !project.isPersonal);
+  const parent = projectsById.get(settings?.parentProject);
+  const childIds = new Set();
+  if (parent && !parent.isPersonal && typeof settings.childProjects === "string") {
+    for (const id of settings.childProjects.split(/[\s,]+/)) {
+      const child = projectsById.get(id);
+      if (child && !child.isPersonal && id !== parent.id) childIds.add(id);
+    }
+  }
+  const visibleProjects = projects.filter(project => !project.isPersonal && !childIds.has(project.id));
 
   const visibleThreads = threads.filter(thread => !thread.isArchived && !thread.isHidden)
     .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
@@ -101,18 +112,35 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
   function projectRow(project) {
     const open = expanded.has(project.id);
     const own = projectThreads.get(project.id) ?? [];
+    const grouped = project.id === parent?.id && childIds.size > 0;
+    const appearance = appearances.values[project.id] ?? {};
+    const generalOpen = collapsedGeneral !== project.id;
+    let ownRows;
+    if (open && own.length) {
+      const rows = (!grouped || generalOpen) && own.map(thread => {
+        treeThreadIds.add(thread.id);
+        return h(ThreadRow, { key: thread.id, thread, activeThreadId, onNavigate, shortcutTarget: true });
+      });
+      ownRows = grouped ? h("div", { key: "general" },
+        h("button", {
+          type: "button", className: "threadpalette-project-toggle", "aria-expanded": generalOpen,
+          onClick: () => setCollapsedGeneral(generalOpen ? project.id : null),
+        }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), "General Threads"),
+        rows) : rows;
+    }
+    const children = open && grouped && Array.from(childIds, id => projectRow(projectsById.get(id)));
+    const below = grouped && appearance.generalThreadsPosition === "below";
     return h("div", { key: project.id, className: "threadpalette-project", "data-sidebar-project-id": project.id },
       h(ProjectHeading, {
-        appearance: appearances.values[project.id] ?? {}, ready: appearances.ready, save: appearances.save,
+        appearance, showGeneralThreadsPosition: grouped, ready: appearances.ready, save: appearances.save,
         project, open, toggle: () => toggleProject(project.id),
         newThread: () => { navigate.toCompose({ projectId: project.id, focusPrompt: true }); onNavigate(); },
       }),
       open && h("div", { className: "threadpalette-project-contents" },
-        own.map(thread => {
-          treeThreadIds.add(thread.id);
-          return h(ThreadRow, { key: thread.id, thread, activeThreadId, onNavigate, shortcutTarget: true });
-        }),
-        !own.length && status === "ready" && h("div", { className: "threadpalette-general-label" }, "No threads yet")));
+        !below && ownRows,
+        children,
+        below && ownRows,
+        !own.length && !grouped && status === "ready" && h("div", { className: "threadpalette-general-label" }, "No threads yet")));
   }
 
   return h("div", { className: "threadpalette-thread-list" },

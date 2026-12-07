@@ -11,7 +11,7 @@ ThreadPalette brings running threads to the top of the BB sidebar. Give each pro
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.0
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.1
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -55,14 +55,12 @@ Your BB server shares saved appearance settings and the position of **General Th
 
 <img src="assets/home-icon-192.png" alt="Two turquoise glass chat bubbles with ivory BB lettering on a plum background" width="96">
 
-In Safari or Chrome, open ThreadPalette's plugin settings. Under **Home screen icon**, select **Add BB with this icon**. Keep the page with the new icon open while you add it:
+With ThreadPalette enabled, open your BB workspace in your phone's browser.
 
-- **iPhone:** In Safari, tap **Share > Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
-- **Android:** In Chrome, open the menu and choose **Add to Home screen > Install**. A browser shortcut can reopen the instructions page, where **Open BB** takes you to your workspace.
+- **iPhone:** In Safari, tap **Share > Add to Home Screen**, then **Add**. Leave **Open as Web App** enabled if offered.
+- **Android:** In Chrome, open the menu and choose **Add to home screen**. Tap **Install** if offered.
 
-If you're already using BB from the Home Screen, the setting shows the address to open in Safari or Chrome. This flow supplies the artwork at installation time. Your phone manages any icon you have already installed.
-
-To use your own artwork in a source build, replace `assets/home-icon-192.png` and `assets/home-icon-512.png` with square PNGs of those sizes, then [rebuild the plugin](#build-from-source). Both sizes should show the same design.
+The new icon opens the same BB installation. Your phone manages shortcuts you have already added.
 
 ## iPhone notifications
 

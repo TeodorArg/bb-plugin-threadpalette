@@ -11,8 +11,9 @@ import {
   useSidebarThreadDraft,
   useSidebarThreadRowStatus,
 } from "@get-bb/plugin-sdk/app";
-import AppearanceEditor, { iconChoices, isProjectEmoji, ProjectIcon } from "./appearance-editor.js";
-import { createElement as h, useEffect, useState } from "react";
+import AppearanceEditor, { ProjectIcon } from "./appearance-editor.js";
+import { useAppearances } from "./appearance-store.js";
+import { createElement as h, useState } from "react";
 
 function menuTrigger(props) {
   return h("button", { ...props, type: "button", className: "threadpalette-thread-menu", "aria-label": "Thread actions" }, "⋯");
@@ -43,44 +44,8 @@ function ThreadRow({ thread, projectName, activeThreadId, shortcutTarget, onNavi
       h(ThreadMenu, { thread, trigger: menuTrigger })));
 }
 
-const appearanceKey = id => "threadpalette.project-appearance." + id;
-
-function readAppearance(key) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (!saved || typeof saved !== "object") return {};
-    const settings = {};
-    if (iconChoices.has(saved.icon)) settings.icon = saved.icon;
-    if (typeof saved.emoji === "string" && isProjectEmoji(saved.emoji)) settings.emoji = saved.emoji;
-    for (const field of ["iconColor", "nameColor"]) {
-      if (typeof saved[field] === "string" && /^#[0-9a-f]{6}$/i.test(saved[field])) settings[field] = saved[field];
-    }
-    if (saved.bold === true) settings.bold = true;
-    return settings;
-  } catch {
-    return {};
-  }
-}
-
-function ProjectHeading({ project, open, toggle, newThread }) {
-  const key = appearanceKey(project.id);
-  const [appearance, setAppearance] = useState(() => readAppearance(key));
+function ProjectHeading({ project, open, toggle, newThread, appearance, ready, save }) {
   const [editing, setEditing] = useState(false);
-  useEffect(() => {
-    const refresh = event => {
-      if (event.key === key || event.key === null) setAppearance(readAppearance(key));
-    };
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, [key]);
-
-  function save(settings) {
-    if (Object.keys(settings).length) localStorage.setItem(key, JSON.stringify(settings));
-    else localStorage.removeItem(key);
-    setAppearance(settings);
-    setEditing(false);
-  }
-
   const editLabel = "Edit appearance for " + project.name;
   return h("div", { className: "threadpalette-project-heading" },
     h("button", {
@@ -97,18 +62,19 @@ function ProjectHeading({ project, open, toggle, newThread }) {
     }, project.name)),
     h("button", {
       type: "button", className: "threadpalette-project-action threadpalette-project-edit", title: editLabel, "aria-label": editLabel,
-      "aria-haspopup": "dialog", onClick: () => setEditing(true),
+      "aria-haspopup": "dialog", disabled: !ready, onClick: () => setEditing(true),
     }, h(Icon, { name: "Edit", "aria-hidden": true })),
     h("button", {
       type: "button", className: "threadpalette-project-action threadpalette-project-new", "aria-label": "New thread in " + project.name,
       title: "New thread in " + project.name, onClick: newThread,
     }, h(Icon, { name: "Plus", "aria-hidden": true })),
-    editing && h(AppearanceEditor, { project, initial: appearance, onSave: save, onClose: () => setEditing(false) }));
+    editing && h(AppearanceEditor, { project, initial: appearance, onSave: settings => save({ projectId: project.id, settings }), onClose: () => setEditing(false) }));
 }
 
 export default function ThreadList({ activeThreadId, onNavigate }) {
   const { projects, threads, status } = useSidebarThreads();
   const navigate = useBbNavigate();
+  const appearances = useAppearances(projects);
   const [expanded, setExpanded] = useState(() => new Set());
   const projectsById = new Map(projects.map(project => [project.id, project]));
   const visibleProjects = projects.filter(project => !project.isPersonal);
@@ -137,6 +103,7 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
     const own = projectThreads.get(project.id) ?? [];
     return h("div", { key: project.id, className: "threadpalette-project", "data-sidebar-project-id": project.id },
       h(ProjectHeading, {
+        appearance: appearances.values[project.id] ?? {}, ready: appearances.ready, save: appearances.save,
         project, open, toggle: () => toggleProject(project.id),
         newThread: () => { navigate.toCompose({ projectId: project.id, focusPrompt: true }); onNavigate(); },
       }),
@@ -151,6 +118,8 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
   return h("div", { className: "threadpalette-thread-list" },
     h("section", { "aria-label": "Projects" },
       h("h2", { className: "threadpalette-section-title" }, "Projects"),
+      appearances.error && h("div", { role: "alert" }, "Couldn't sync project appearance. ",
+        h("button", { type: "button", onClick: appearances.retry }, "Retry")),
       visibleProjects.map(projectRow)),
     h("section", { "aria-label": "All threads" },
       h("h2", { className: "threadpalette-section-title" }, "All threads"),

@@ -1,2 +1,35 @@
-// BB requires a server entry even for frontend-only plugins.
-export default function register() {}
+import { appearanceContract } from "./appearance-contract.js";
+
+export default function register(bb) {
+  const db = bb.storage.database();
+  bb.storage.migrate(db, [
+    "CREATE TABLE project_appearance (project_id TEXT PRIMARY KEY, settings TEXT NOT NULL)",
+  ]);
+
+  const all = db.prepare("SELECT project_id, settings FROM project_appearance");
+  const one = db.prepare("SELECT settings FROM project_appearance WHERE project_id = ?");
+  const save = db.prepare(`
+    INSERT INTO project_appearance (project_id, settings) VALUES (?, ?)
+    ON CONFLICT (project_id) DO UPDATE SET settings = excluded.settings
+    WHERE project_appearance.settings <> excluded.settings
+  `);
+  const seed = db.prepare("INSERT OR IGNORE INTO project_appearance (project_id, settings) VALUES (?, ?)");
+
+  bb.rpc.register(appearanceContract, {
+    "appearance.list"() {
+      return Object.fromEntries(all.all().map(row => [row.project_id, JSON.parse(row.settings)]));
+    },
+    "appearance.save"({ projectId, settings }) {
+      // Persist an empty object on reset so an older browser cannot restore its previous colors.
+      if (save.run(projectId, JSON.stringify(settings)).changes) bb.rpc.experimental_invalidate(["appearances"]);
+      return settings;
+    },
+    "appearance.import"({ projectId, settings }) {
+      if (seed.run(projectId, JSON.stringify(settings)).changes) {
+        bb.rpc.experimental_invalidate(["appearances"]);
+        return settings;
+      }
+      return JSON.parse(one.get(projectId).settings);
+    },
+  });
+}

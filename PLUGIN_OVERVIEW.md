@@ -8,4 +8,4 @@ Select a project name to expand its conversations, or scroll down to browse all 
 
 ## Requirements
 
-ThreadPalette works with BB 0.51.x. Appearance settings are saved in the current browser profile. The optional in-page banners on iPhone Safari use web notices from BB's push-notifications plugin.
+ThreadPalette works with BB 0.51.x. Project appearance settings sync across clients connected to the same BB server. The optional in-page banners on iPhone Safari use web notices from BB's push-notifications plugin.

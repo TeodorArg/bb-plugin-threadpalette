@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-threadpalette",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "author": "TeodorArg",
@@ -9,11 +9,11 @@
   "keywords": ["bb-plugin", "sidebar", "projects", "project-icons", "emoji", "threads", "cross-device"],
   "bb": {
     "name": "ThreadPalette",
-    "description": "Customize project icons and colors, keep active threads at the top of the sidebar, and receive thread notifications on iPhone.",
+    "description": "Group BB projects, customize their icons and colors, keep running threads first, and get iPhone notifications when a turn finishes.",
     "branding": {"icon": "Palette"},
     "server": "./server.js",
     "app": "./app.js"
   },
   "dependencies": {"web-push": "3.6.7"},
-  "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/sidebar.png", "./screenshots/appearance.png", "./screenshots/iphone-notifications.png"]}
+  "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/sidebar.png", "./screenshots/appearance.png", "./screenshots/foreground-banner.png", "./screenshots/iphone-notifications.png"]}
 }

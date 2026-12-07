@@ -1,6 +1,7 @@
 import { useBbContext, useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useText } from "./language.js";
 import { workerPath } from "./web-push-contract.js";
 
 function homeScreen() {
@@ -37,7 +38,7 @@ async function currentSubscription(rpc, subscription, publicKey) {
   return null;
 }
 
-async function refreshSubscription(rpc) {
+async function refreshSubscription(rpc, text) {
   const url = new URL(workerPath, location.origin);
   const registration = await navigator.serviceWorker.getRegistration(url.href);
   // An unrelated worker at "/" can also match this URL.
@@ -49,22 +50,24 @@ async function refreshSubscription(rpc) {
   if (await currentSubscription(rpc, subscription, publicKey)) {
     await saveSubscription(rpc, subscription);
   } else {
-    toast.message("Turn on iPhone notifications again in ThreadPalette settings.");
+    toast.message(text("Turn on iPhone notifications again in ThreadPalette settings.",
+      "Снова включите уведомления на iPhone в настройках ThreadPalette."));
   }
 }
 
-async function prepareWorker() {
+async function prepareWorker(text) {
   const registration = await navigator.serviceWorker.register(workerPath);
   if (registration.active?.state === "activated") return registration;
   const worker = registration.installing || registration.waiting || registration.active;
-  if (!worker) throw new Error("The notification service could not start.");
+  const startError = text("The notification service could not start.", "Не удалось запустить службу уведомлений.");
+  if (!worker) throw new Error(startError);
   // serviceWorker.ready waits for a worker controlling BB's page. Ours has a narrower scope.
   await new Promise((resolve, reject) => {
     function check() {
       if (worker.state !== "activated" && worker.state !== "redundant") return;
       worker.removeEventListener("statechange", check);
       if (worker.state === "activated") resolve();
-      else reject(new Error("The notification service could not start."));
+      else reject(new Error(startError));
     }
     worker.addEventListener("statechange", check);
     check();
@@ -73,6 +76,7 @@ async function prepareWorker() {
 }
 
 function PushSettings() {
+  const text = useText();
   const rpc = useRpc();
   const [setup, setSetup] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +88,7 @@ function PushSettings() {
     let live = true;
     async function load() {
       const [registration, publicKey] = await Promise.all([
-        prepareWorker(), rpc.call("webPush.publicKey", {}),
+        prepareWorker(text), rpc.call("webPush.publicKey", {}),
       ]);
       const existing = await registration.pushManager.getSubscription();
       const subscription = await currentSubscription(rpc, existing, publicKey);
@@ -92,12 +96,14 @@ function PushSettings() {
     }
     load().catch(failure => { if (live) setError(failure.message); });
     return () => { live = false; };
-  }, [rpc, attempt]);
+  }, [rpc, attempt, text]);
 
   if (!isIPhoneSafari()) return null;
   if (!canSubscribe()) return h("p", { className: "text-sm text-muted-foreground" },
-    homeScreen() ? "iPhone notifications require HTTPS and Web Push support."
-      : "To receive notifications when BB is closed, add BB to your Home Screen and open it from its icon.");
+    homeScreen() ? text("iPhone notifications require HTTPS and Web Push support.",
+      "Для уведомлений на iPhone нужны HTTPS и поддержка Web Push.")
+      : text("To receive notifications when BB is closed, add BB to your Home Screen and open it from its icon.",
+        "Чтобы получать уведомления при закрытом BB, добавьте его на экран «Домой» и откройте через значок."));
 
   async function toggle() {
     setBusy(true);
@@ -123,7 +129,8 @@ function PushSettings() {
       }
     } catch (failure) {
       setError(window.Notification?.permission === "denied"
-        ? "Allow notifications for BB in iPhone Settings, then try again." : failure.message);
+        ? text("Allow notifications for BB in iPhone Settings, then try again.",
+          "Разрешите уведомления для BB в настройках iPhone и повторите попытку.") : failure.message);
     } finally {
       setBusy(false);
     }
@@ -132,12 +139,13 @@ function PushSettings() {
   const buttonClass = "rounded-md border border-border px-3 py-2 text-sm disabled:opacity-50";
   return h("div", { className: "space-y-2" },
     h("p", { className: "text-sm text-muted-foreground" },
-      "Show thread completion notifications on this iPhone when BB is in the background or closed."),
+      text("Show thread completion notifications on this iPhone when BB is in the background or closed.",
+        "Получайте на этом iPhone уведомления о завершении работы в треде, даже когда BB свёрнут или закрыт.")),
     h("button", {
       type: "button", className: buttonClass, disabled: busy || (!setup && !error),
       onClick: setup ? toggle : () => { setError(""); setAttempt(value => value + 1); },
-    }, setup ? (setup.subscription ? "Turn off notifications" : "Turn on notifications")
-      : (error ? "Retry" : "Loading…")),
+    }, setup ? (setup.subscription ? text("Turn off notifications", "Выключить уведомления") : text("Turn on notifications", "Включить уведомления"))
+      : (error ? text("Retry", "Повторить") : text("Loading…", "Загрузка…"))),
     error && h("p", { className: "text-sm text-destructive", role: "alert" }, error));
 }
 
@@ -145,22 +153,24 @@ const bannerPrefix = "threadpalette-background-chat-";
 const bannerId = threadId => bannerPrefix + threadId;
 
 function SafariNotifications() {
+  const text = useText();
   const rpc = useRpc();
   useEffect(() => {
     if (canSubscribe() && window.Notification?.permission === "granted") {
-      refreshSubscription(rpc).catch(() => {
-        toast.error("Could not sync iPhone notifications. Reopen BB to retry.");
+      refreshSubscription(rpc, text).catch(() => {
+        toast.error(text("Could not sync iPhone notifications. Reopen BB to retry.",
+          "Не удалось синхронизировать уведомления на iPhone. Откройте BB ещё раз."));
       });
     }
-  }, [rpc]);
+  }, [rpc, text]);
 
   const { threadId } = useBbContext();
   const navigate = useBbNavigate();
-  const current = useRef({ threadId, navigate });
+  const current = useRef({ threadId, navigate, text });
   useLayoutEffect(() => {
-    current.current = { threadId, navigate };
+    current.current = { threadId, navigate, text };
     if (threadId && isIPhoneSafari()) toast.dismiss(bannerId(threadId));
-  }, [threadId, navigate]);
+  }, [threadId, navigate, text]);
 
   useEffect(() => {
     if (!isIPhoneSafari()) return;
@@ -184,7 +194,7 @@ function SafariNotifications() {
         toast.message(notice.title, {
           id,
           description: notice.body,
-          action: { label: "Open chat", onClick: () => current.current.navigate.toThread(notice.threadId) },
+          action: { label: current.current.text("Open chat", "Открыть чат"), onClick: () => current.current.navigate.toThread(notice.threadId) },
         });
       }
     }

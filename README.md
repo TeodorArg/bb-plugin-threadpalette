@@ -1,6 +1,6 @@
 # ThreadPalette
 
-ThreadPalette brings running threads to the top of the BB sidebar. Give each project an icon or emoji, group related projects, and get a notification on your iPhone when a turn finishes.
+ThreadPalette groups related projects in the BB sidebar and puts running threads first. Give each project an icon or emoji. You can also get an iPhone alert when a turn finishes. The plugin interface is available in English and Russian.
 
 **Requires BB 0.51.x.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
@@ -11,7 +11,7 @@ ThreadPalette brings running threads to the top of the BB sidebar. Give each pro
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.2
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.5.0
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -19,6 +19,10 @@ In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Proje
 ```sh
 bb settings ui set sidebar.threadListProvider threadpalette/projects
 ```
+
+### Choose a language
+
+In **Settings > Plugins > ThreadPalette**, find **Language / Язык** under **Configuration** and choose **English** (default) or **Русский**. This setting applies across devices connected to the same BB server. It changes ThreadPalette's sidebar, appearance editor and iPhone notification controls. BB menus, project names and thread titles keep their own language.
 
 ## Sidebar
 
@@ -35,7 +39,7 @@ In both the project list and **All threads**, running threads come first. Within
 
 ### Group related projects
 
-The public plugin starts with a flat project list. To group projects, open ThreadPalette's plugin settings, choose a **Parent project**, and enter its **Child project IDs**, separated by spaces or commas. Use `bb project list --json` to find the IDs. Children with running threads appear first. Within each group, children keep the order you entered.
+ThreadPalette starts with a flat project list. To group projects, open its settings, choose a **Parent project / Родительский проект**, and enter the **Child project IDs / ID подпроектов**, separated by spaces or commas. Use `bb project list --json` to find the IDs. Children with running threads appear first. Within each group, children keep the order you entered.
 
 The parent's **General Threads** section starts above its children. To move it below them, select the pencil beside the parent, set **General Threads position** to **Below projects**, and choose **Save**.
 
@@ -43,7 +47,7 @@ The parent's **General Threads** section starts above its children. To move it b
 
 Select the pencil beside a project. Switch between **Icon** and **Emoji** and watch the preview update as you edit.
 
-<img src="screenshots/appearance.png" alt="The mobile editor with a rocket icon on the left and an emoji on the right. Reset, Cancel, and Save are visible in both views." width="782">
+<img src="screenshots/appearance.png" alt="The mobile appearance editor in English with a rocket icon, and in Russian with the rocket emoji selected." width="782">
 
 - **Icon** offers eight icons and an **Icon color** picker. **Emoji** offers 16 presets and a **Custom emoji** field for a single emoji from your keyboard.
 - **Name color** and **Bold project name** change the sidebar label independently of the icon.
@@ -55,10 +59,10 @@ Your BB server shares saved appearance settings and the position of **General Th
 
 <img src="assets/home-icon-192.png" alt="Two turquoise glass chat bubbles with ivory BB lettering on a plum background" width="96">
 
-With ThreadPalette enabled, open your BB workspace in your phone's browser.
+Open ThreadPalette's settings in your phone's browser. Under **Home screen icon**, choose **Add BB with this icon**. If BB is already open as a standalone web app, copy the link shown there and open it in Safari or Chrome.
 
 - **iPhone:** In Safari, tap **Share > Add to Home Screen**, then **Add**. Leave **Open as Web App** enabled if offered.
-- **Android:** In Chrome, open the menu and choose **Add to home screen**. Tap **Install** if offered.
+- **Android:** In Chrome, open **More > Install and create shortcut > Install** and follow the prompts. [Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en)
 
 The new icon opens the same BB installation. Your phone manages shortcuts you have already added.
 
@@ -83,7 +87,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.5.0 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

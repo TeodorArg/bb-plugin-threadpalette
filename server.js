@@ -1,3 +1,4 @@
+import { registerWebPush, webPushMigrations } from "./web-push-server.js";
 import { appearanceContract } from "./appearance-contract.js";
 
 export default function register(bb) {
@@ -11,7 +12,9 @@ export default function register(bb) {
   const db = bb.storage.database();
   bb.storage.migrate(db, [
     "CREATE TABLE project_appearance (project_id TEXT PRIMARY KEY, settings TEXT NOT NULL)",
+    ...webPushMigrations,
   ]);
+  registerWebPush(bb, db);
 
   const all = db.prepare("SELECT project_id, settings FROM project_appearance");
   const one = db.prepare("SELECT settings FROM project_appearance WHERE project_id = ?");

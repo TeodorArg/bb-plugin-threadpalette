@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-threadpalette",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "author": "TeodorArg",
@@ -14,5 +14,6 @@
     "server": "./server.js",
     "app": "./app.js"
   },
+  "dependencies": {"web-push": "3.6.7"},
   "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/sidebar.png", "./screenshots/appearance.png"]}
 }

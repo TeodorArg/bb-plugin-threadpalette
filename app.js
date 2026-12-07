@@ -3,6 +3,7 @@ import "./composer.css";
 import "./thread-list.css";
 import ThreadList from "./thread-list.js";
 import { registerUnread } from "./unread.js";
+import { registerHomeIcon } from "./home-icon-settings.js";
 import { registerNotifications } from "./notifications.js";
 
 export default definePluginApp((app) => {
@@ -16,4 +17,5 @@ export default definePluginApp((app) => {
   app.contentScripts.register({ id: "sidebar-and-composer", mount() {} });
   registerUnread(app);
   registerNotifications(app);
+  registerHomeIcon(app);
 });

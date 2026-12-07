@@ -1,3 +1,4 @@
+import { registerHomeIcon } from "./home-icon-server.js";
 import { registerWebPush, webPushMigrations } from "./web-push-server.js";
 import { appearanceContract } from "./appearance-contract.js";
 
@@ -15,6 +16,7 @@ export default function register(bb) {
     ...webPushMigrations,
   ]);
   registerWebPush(bb, db);
+  registerHomeIcon(bb);
 
   const all = db.prepare("SELECT project_id, settings FROM project_appearance");
   const one = db.prepare("SELECT settings FROM project_appearance WHERE project_id = ?");

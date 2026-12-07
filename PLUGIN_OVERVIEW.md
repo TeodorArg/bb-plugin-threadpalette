@@ -4,8 +4,8 @@ Give a project a colored icon or an emoji, then choose a color and weight for it
 
 ## Browse threads
 
-Select a project name to expand its conversations, or scroll down to browse all visible threads in creation order, newest first. Unread threads are highlighted. The plus button opens a new conversation in the selected project.
+Select a project name to expand its conversations, or scroll down to browse all visible threads in creation order, newest first. Unread threads are highlighted. The plus button opens the composer for a new thread in the selected project.
 
 ## Requirements
 
-ThreadPalette works with BB 0.51.x. Appearance settings are local to the browser profile, and the editor labels are in Russian. The optional in-page banners on iPhone Safari use web notices from BB's push-notifications plugin.
+ThreadPalette works with BB 0.51.x. Appearance settings are saved in the current browser profile. The optional in-page banners on iPhone Safari use web notices from BB's push-notifications plugin.

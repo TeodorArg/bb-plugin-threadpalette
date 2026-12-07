@@ -4,8 +4,8 @@ import { createPortal } from "react-dom";
 import editorStyles from "./appearance-editor.css" with { type: "text" };
 
 export const iconChoices = new Map([
-  ["Folder", "Папка"], ["FileText", "Документ"], ["Code", "Код"], ["Bot", "Робот"],
-  ["Rocket", "Ракета"], ["Zap", "Молния"], ["Server", "Сервер"], ["Smartphone", "Телефон"],
+  ["Folder", "Folder"], ["FileText", "Document"], ["Code", "Code"], ["Bot", "Robot"],
+  ["Rocket", "Rocket"], ["Zap", "Lightning"], ["Server", "Server"], ["Smartphone", "Phone"],
 ]);
 // These two saved icon names have no glyph in the host registry.
 export function ProjectIcon({ name, ...props }) {
@@ -37,19 +37,17 @@ function choice(label, content, selected, onClick) {
 }
 
 function colorField(label, value, set) {
-  return h("div", { className: "threadpalette-appearance-line" },
-    h("label", null, label, h("input", {
-      type: "color", value: value || "#808080", onChange: event => set(event.target.value),
-    })),
-    h("button", {
-      type: "button", disabled: !value, "aria-label": label + " по теме", onClick: () => set(undefined),
-    }, "Цвет темы"));
+  return h("label", { className: "threadpalette-appearance-line" }, label,
+    h("input", {
+      type: "color", value, onChange: event => set(event.target.value),
+    }));
 }
 
 export default function AppearanceEditor({ project, initial, onSave, onClose }) {
   const dialog = useRef(null);
   const tabs = useRef({});
   const id = useId();
+  const [themeColor, setThemeColor] = useState("#000000");
   const [draft, setDraft] = useState(initial || {});
   const [mode, setMode] = useState(initial?.emoji ? "emoji" : "icon");
   const [error, setError] = useState("");
@@ -70,6 +68,16 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
     viewport?.addEventListener("resize", fitKeyboard);
     viewport?.addEventListener("scroll", fitKeyboard);
     element.showModal();
+    // The native picker takes sRGB hex, while BB themes can use CSS color functions.
+    const swatch = document.createElement("canvas");
+    swatch.width = swatch.height = 1;
+    const context = swatch.getContext("2d");
+    if (context) {
+      context.fillStyle = getComputedStyle(element).color;
+      context.fillRect(0, 0, 1, 1);
+      const rgb = context.getImageData(0, 0, 1, 1).data.slice(0, 3);
+      setThemeColor("#" + Array.from(rgb, byte => byte.toString(16).padStart(2, "0")).join(""));
+    }
     return () => {
       element.close();
       viewport?.removeEventListener("resize", fitKeyboard);
@@ -112,7 +120,7 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
       if (draft.bold) settings.bold = true;
       onSave(settings);
     } catch {
-      setError("Не удалось сохранить оформление. Попробуйте ещё раз.");
+      setError("Couldn't save your changes. Try again.");
     }
   }
 
@@ -122,8 +130,8 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
     onCancel: event => { event.preventDefault(); onClose(); },
   }, h("style", null, editorStyles), h("form", { onSubmit: save },
     h("header", null,
-      h("h2", { id: id + "-title" }, "Оформление проекта"),
-      h("div", { className: "threadpalette-appearance-preview", role: "group", "aria-label": "Предпросмотр" },
+      h("h2", { id: id + "-title" }, "Project appearance"),
+      h("div", { className: "threadpalette-appearance-preview", role: "group", "aria-label": "Preview" },
         emojiMode
           ? h("span", { className: "threadpalette-appearance-emoji", "aria-hidden": true }, valid ? emoji : "")
           : h("span", { className: "threadpalette-project-icon", style: { color: draft.iconColor } },
@@ -131,38 +139,38 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
         h("span", { style: { color: draft.nameColor, fontWeight: draft.bold ? 700 : 550 } }, project.name))),
 
     h("div", { className: "threadpalette-appearance-body" },
-      h("div", { role: "tablist", "aria-label": "Тип значка", className: "threadpalette-appearance-tabs" },
-        tab("icon", "Иконка"), tab("emoji", "Эмодзи")),
+      h("div", { role: "tablist", "aria-label": "Project symbol", className: "threadpalette-appearance-tabs" },
+        tab("icon", "Icon"), tab("emoji", "Emoji")),
 
       h("div", { role: "tabpanel", id: id + "-icon-panel", "aria-labelledby": id + "-icon", hidden: emojiMode },
-        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Выбор иконки" },
+        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Choose an icon" },
           [...iconChoices].map(([name, label]) => choice(label, h(ProjectIcon, { name, "aria-hidden": true }),
             (draft.icon || "Folder") === name, () => update({ icon: name })))),
-        colorField("Цвет иконки", draft.iconColor, iconColor => update({ iconColor }))),
+        colorField("Icon color", draft.iconColor || themeColor, iconColor => update({ iconColor }))),
 
       h("div", { role: "tabpanel", id: id + "-emoji-panel", "aria-labelledby": id + "-emoji", hidden: !emojiMode },
-        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Выбор эмодзи" },
+        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Choose an emoji" },
           emojis.map(item => choice(item, item, item === emoji, () => update({ emoji: item })))),
-        h("label", { className: "threadpalette-appearance-custom" }, "Свой эмодзи",
+        h("label", { className: "threadpalette-appearance-custom" }, "Custom emoji",
           h("input", {
-            type: "text", value: draft.emoji || "", placeholder: "Вставьте эмодзи", autoComplete: "off",
+            type: "text", value: draft.emoji || "", placeholder: "Paste an emoji", autoComplete: "off",
             "aria-describedby": id + "-emoji-hint", "aria-invalid": Boolean(emoji && !valid),
             onChange: event => update({ emoji: event.target.value }),
           })),
-        h("small", { id: id + "-emoji-hint" }, emoji && !valid ? "Выберите один эмодзи." : "Можно вставить эмодзи с клавиатуры.")),
+        h("small", { id: id + "-emoji-hint" }, emoji && !valid ? "Choose a single emoji." : "You can also use your emoji keyboard.")),
 
-      colorField("Цвет названия", draft.nameColor, nameColor => update({ nameColor })),
+      colorField("Name color", draft.nameColor || themeColor, nameColor => update({ nameColor })),
       h("label", { className: "threadpalette-appearance-bold" },
         h("input", { type: "checkbox", checked: Boolean(draft.bold), onChange: event => update({ bold: event.target.checked }) }),
-        "Жирное название")),
+        "Bold project name")),
 
     h("footer", null,
       error && h("p", { role: "alert" }, error),
       h("div", { className: "threadpalette-appearance-actions" },
         h("button", {
           type: "button", onClick: () => { setDraft({}); setMode("icon"); setError(""); },
-        }, "Сбросить"),
-        h("button", { type: "button", onClick: onClose }, "Отмена"),
-        h("button", { type: "submit", disabled: !valid }, "Сохранить")))));
+        }, "Reset"),
+        h("button", { type: "button", onClick: onClose }, "Cancel"),
+        h("button", { type: "submit", disabled: !valid }, "Save")))));
   return createPortal(modal, document.body);
 }

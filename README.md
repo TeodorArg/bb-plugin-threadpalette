@@ -1,20 +1,22 @@
 # ThreadPalette
 
-![BB 0.51.x](https://img.shields.io/badge/BB-0.51.x-5745A0) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=222222) ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![Requires BB 0.51.x](https://img.shields.io/badge/BB-0.51.x-5745A0) ![Project settings sync across devices](https://img.shields.io/badge/project_settings-synced-167D72)
 
-Pick a color or emoji for each project so you can spot it in the BB sidebar. Expand a project to see its threads, or scroll down to **All threads** to find conversations across projects, newest first. Unread threads are highlighted in both views.
+Give each project its own icon or emoji in the BB sidebar. Expand a project to browse its conversations, or scroll to **All threads** to see the newest conversations across projects.
 
-[Install](#install) · [Sidebar controls](#sidebar-controls) · [Appearance settings](#appearance-settings) · [Build locally](#build-locally)
+<img src="screenshots/sidebar.png" alt="BB sidebar with project icons, pencil and plus buttons, and the All threads list" width="520">
+
+[Install](#install) · [Sidebar controls](#sidebar-controls) · [Project appearance](#project-appearance) · [Build from source](#build-from-source)
 
 ## Install
 
-With BB 0.51.x installed, run:
+Run this command on the machine that hosts your BB server:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.1.2
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.1.3
 ```
 
-When ThreadPalette is active, the sidebar shows **Projects** above **All threads**. If you still see your previous layout, open **Settings > Appearance** and select **Projects and threads** for the thread list. You can also select it from the command line:
+Open the sidebar. If you see **Projects** above **All threads**, ThreadPalette is active. To switch from another layout, open **Settings > Appearance**. Under **Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it with the BB CLI:
 
 ```sh
 bb settings ui set sidebar.threadListProvider threadpalette/projects
@@ -22,38 +24,45 @@ bb settings ui set sidebar.threadListProvider threadpalette/projects
 
 ## Sidebar controls
 
-| In each project row | What it does |
+| Select | What happens |
 | --- | --- |
-| Chevron, project icon, or name | Expands or collapses the project's threads. |
-| Pencil | Opens the appearance editor for this project. |
-| Plus | Opens the composer for a new thread in this project. |
+| Project name, icon, or chevron | Expands or collapses that project's threads. |
+| Pencil | Opens **Project appearance** for that project. |
+| Plus | Opens the composer for a new thread in that project. |
 
-The all-threads list includes the project name beside each conversation. Both views omit hidden and archived threads. Threads are sorted by the date they were created.
+Both lists highlight unread conversations, omit hidden and archived threads, and sort threads by creation time. **All threads** also shows the project name beside each conversation.
 
-## Appearance settings
+## Project appearance
 
-The pencil opens a preview of the project icon and name.
+Select the pencil beside a project. The preview at the top shows how its icon and name will look together.
 
-| Setting | How to use it |
+| Control | What you can change |
 | --- | --- |
-| **Icon** | Choose one of eight icons. Select the **Icon color** swatch to open your device's color picker. |
-| **Emoji** | Choose from the palette or enter a single emoji in **Custom emoji**. |
-| **Name color** | Select the swatch to set the project name's color independently of the icon. |
-| **Bold project name** | Turn this on for bold text or off for the normal weight. |
+| **Icon** | Pick one of eight icons. Select the **Icon color** swatch to open your device's color picker. |
+| **Emoji** | Choose one of 16 emoji or enter one from your keyboard in **Custom emoji**. |
+| **Name color** | Set the text color independently of the icon. |
+| **Bold project name** | Turn bold text on or off for this project. |
 
-Choose **Save** to apply the preview or **Cancel** to discard it. To restore all appearance settings for this project, choose **Reset**, then **Save**. BB saves your choices for each project on the server. Changes appear in other open clients and are there the next time you open the sidebar on your phone or desktop.
+Choose **Save** to apply the preview or **Cancel** to discard it. To restore this project's defaults, select **Reset**, then **Save**.
 
-When updating from an older version, each browser imports its saved appearance the first time it opens the updated sidebar. If two devices have different settings for a project, the first import sets its initial appearance. Saving a new choice on either device updates both.
+On a phone, the editor fills the screen. The options scroll while the action buttons stay in reach.
 
-On a phone, the editor fills the screen. You can scroll through the options while the action buttons stay within reach.
+<img src="screenshots/appearance.png" alt="Mobile appearance editor with a rocket icon, separate icon and name colors, and a bold project name" width="340">
 
-<img src="screenshots/appearance.png" alt="Mobile editor showing an emoji palette, a project name color control, a bold checkbox, and the Save button" width="420">
+### Using more than one device
+
+Your BB server stores each project's appearance. A change you save on your phone also appears on desktops and other clients connected to that server.
+
+If you used a version that stored colors and icons in the browser, open the updated sidebar in that browser to import them. ThreadPalette imports a project's browser settings only if the server has no saved settings or reset for that project.
 
 ## Other changes in BB
 
-The composer uses BB's compact layout when collapsed. In iPhone Safari, BB can also show an in-page banner for another conversation while the page is visible. Banners use web notices from BB's push-notifications plugin when browser notification permission has not been granted.
+- **Composer:** BB uses its compact layout when the composer is collapsed, including in wide chat panes.
+- **iPhone Safari:** While BB is visible, a banner can take you to another thread that has a notification. This uses web notices from BB's push-notifications plugin when browser notification permission has not been granted.
 
-## Build locally
+## Build from source
+
+ThreadPalette is written in JavaScript and CSS. BB provides the plugin SDK and React runtime, and its CLI builds the plugin without a separate package install. Project settings are stored in the plugin's SQLite database on the BB server.
 
 ```sh
 git clone https://github.com/TeodorArg/bb-plugin-threadpalette.git

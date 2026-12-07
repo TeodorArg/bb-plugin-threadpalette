@@ -32,7 +32,6 @@
 }
 
 .threadpalette-project-toggle, .threadpalette-thread-menu { cursor: pointer; }
-.threadpalette-project-toggle { font-weight: 550; }
 
 .threadpalette-project-name, .threadpalette-thread-title, .threadpalette-thread-project {
   overflow: hidden;

@@ -74,7 +74,7 @@ export function registerWebPush(bb, db) {
     if (thread.visibility !== "visible" || thread.archivedAt || thread.deletedAt) return;
     const devices = all.all();
     if (!devices.length || !await shouldNotify(bb, thread)) return;
-    const payload = JSON.stringify({ title: (thread.title || "BB thread").slice(0, 100), threadId: thread.id });
+    const payload = JSON.stringify({ title: (thread.title?.trim() || thread.titleFallback?.trim() || thread.id).slice(0, 100), threadId: thread.id });
     const vapidDetails = { ...getKeys(), subject: "https://github.com/TeodorArg/bb-plugin-threadpalette" };
     await Promise.all(devices.map(async ({ endpoint, p256dh, auth }) => {
       try {

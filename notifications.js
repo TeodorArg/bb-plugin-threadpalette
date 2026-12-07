@@ -44,6 +44,7 @@ async function refreshSubscription(rpc) {
   if (registration?.active?.scriptURL !== url.href) return;
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) return;
+  await registration.update();
   const publicKey = await rpc.call("webPush.publicKey", {});
   if (await currentSubscription(rpc, subscription, publicKey)) {
     await saveSubscription(rpc, subscription);

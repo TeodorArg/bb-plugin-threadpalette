@@ -2,8 +2,8 @@
 export const workerScript = `
 self.addEventListener("push", event => {
   const notice = event.data.json();
-  event.waitUntil(self.registration.showNotification(notice.title, {
-    body: "Turn finished",
+  event.waitUntil(self.registration.showNotification("Turn finished", {
+    body: notice.title,
     tag: "threadpalette-" + notice.threadId,
     data: { threadId: notice.threadId },
   }));

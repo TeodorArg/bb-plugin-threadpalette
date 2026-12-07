@@ -3,10 +3,8 @@ import { createElement as h, useId, useLayoutEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import editorStyles from "./appearance-editor.css" with { type: "text" };
 
-export const iconChoices = new Map([
-  ["Folder", "Folder"], ["FileText", "Document"], ["Code", "Code"], ["Bot", "Robot"],
-  ["Rocket", "Rocket"], ["Zap", "Lightning"], ["Server", "Server"], ["Smartphone", "Phone"],
-]);
+import { iconChoices, isProjectEmoji } from "./appearance-contract.js";
+
 // These two saved icon names have no glyph in the host registry.
 export function ProjectIcon({ name, ...props }) {
   if (name !== "Rocket" && name !== "Server") return h(Icon, { name, ...props });
@@ -23,12 +21,6 @@ export function ProjectIcon({ name, ...props }) {
         h("path", { d: "M7 6.5h.01M7 17.5h.01M12 6.5h5M12 17.5h5" })));
 }
 const emojis = ["😀", "😊", "😎", "🤖", "🚀", "🔎", "✍️", "📊", "💼", "🌎", "🏡", "🎯", "🎨", "📚", "🧩", "⭐"];
-const singleEmoji = new RegExp("^(?:\\p{RGI_Emoji}|\\p{Extended_Pictographic})$", "v");
-
-export function isProjectEmoji(value) {
-  return typeof value === "string" && singleEmoji.test(value);
-}
-
 function choice(label, content, selected, onClick) {
   return h("button", {
     key: label, type: "button", title: label, "aria-label": label,
@@ -50,6 +42,7 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
   const [themeColor, setThemeColor] = useState("#000000");
   const [draft, setDraft] = useState(initial || {});
   const [mode, setMode] = useState(initial?.emoji ? "emoji" : "icon");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const emoji = (draft.emoji || "").trim();
   const emojiMode = mode === "emoji";
@@ -108,9 +101,11 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
     }, label);
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
-    if (!valid) return;
+    if (!valid || saving) return;
+    setSaving(true);
+    setError("");
     try {
       const settings = {};
       if (emojiMode) settings.emoji = emoji;
@@ -118,8 +113,10 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
       if (draft.iconColor) settings.iconColor = draft.iconColor;
       if (draft.nameColor) settings.nameColor = draft.nameColor;
       if (draft.bold) settings.bold = true;
-      onSave(settings);
+      await onSave(settings);
+      onClose();
     } catch {
+      setSaving(false);
       setError("Couldn't save your changes. Try again.");
     }
   }
@@ -127,8 +124,8 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
   const modal = h("dialog", {
     ref: dialog, className: "threadpalette-appearance", "aria-labelledby": id + "-title",
     "data-bb-plugin": "threadpalette", "data-bb-plugin-root": "",
-    onCancel: event => { event.preventDefault(); onClose(); },
-  }, h("style", null, editorStyles), h("form", { onSubmit: save },
+    onCancel: event => { event.preventDefault(); if (!saving) onClose(); },
+  }, h("style", null, editorStyles), h("form", { onSubmit: save, "aria-busy": saving, inert: saving },
     h("header", null,
       h("h2", { id: id + "-title" }, "Project appearance"),
       h("div", { className: "threadpalette-appearance-preview", role: "group", "aria-label": "Preview" },
@@ -171,6 +168,6 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
           type: "button", onClick: () => { setDraft({}); setMode("icon"); setError(""); },
         }, "Reset"),
         h("button", { type: "button", onClick: onClose }, "Cancel"),
-        h("button", { type: "submit", disabled: !valid }, "Save")))));
+        h("button", { type: "submit", disabled: !valid || saving }, saving ? "Saving…" : "Save")))));
   return createPortal(modal, document.body);
 }

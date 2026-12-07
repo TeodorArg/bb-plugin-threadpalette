@@ -11,7 +11,7 @@ Pick a color or emoji for each project so you can spot it in the BB sidebar. Exp
 With BB 0.51.x installed, run:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.1.1
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.1.2
 ```
 
 When ThreadPalette is active, the sidebar shows **Projects** above **All threads**. If you still see your previous layout, open **Settings > Appearance** and select **Projects and threads** for the thread list. You can also select it from the command line:
@@ -41,7 +41,9 @@ The pencil opens a preview of the project icon and name.
 | **Name color** | Select the swatch to set the project name's color independently of the icon. |
 | **Bold project name** | Turn this on for bold text or off for the normal weight. |
 
-Choose **Save** to apply the preview or **Cancel** to discard it. To restore all appearance settings for this project, choose **Reset**, then **Save**. Your choices are saved in the current browser profile.
+Choose **Save** to apply the preview or **Cancel** to discard it. To restore all appearance settings for this project, choose **Reset**, then **Save**. BB saves your choices for each project on the server. Changes appear in other open clients and are there the next time you open the sidebar on your phone or desktop.
+
+When updating from an older version, each browser imports its saved appearance the first time it opens the updated sidebar. If two devices have different settings for a project, the first import sets its initial appearance. Saving a new choice on either device updates both.
 
 On a phone, the editor fills the screen. You can scroll through the options while the action buttons stay within reach.
 

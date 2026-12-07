@@ -2,7 +2,7 @@
 
 ThreadPalette brings running threads to the top of the BB sidebar. Give each project an icon or emoji, group related projects, and get a notification on your iPhone when a turn finishes.
 
-**Requires BB 0.51.x.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [iPhone notifications](#iphone-notifications)
+**Requires BB 0.51.x.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
 <img src="screenshots/sidebar.png" alt="An expanded project with a running thread listed first, above the All threads section" width="500">
 
@@ -11,7 +11,7 @@ ThreadPalette brings running threads to the top of the BB sidebar. Give each pro
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.3.2
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.0
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -50,6 +50,19 @@ Select the pencil beside a project. Switch between **Icon** and **Emoji** and wa
 - In the full-screen mobile editor, scroll through the settings. **Reset**, **Cancel**, and **Save** stay at the bottom of the editor. **Reset** previews the project defaults. Choose **Save** to apply them or **Cancel** to discard your edits.
 
 Your BB server shares saved appearance settings and the position of **General Threads** across connected devices. If you used an earlier version that stored colors and icons in the browser, open the updated sidebar in that browser to import them. If you have already saved or reset a project's appearance on the server, ThreadPalette skips that project during import.
+
+## Home screen icon
+
+<img src="assets/home-icon-192.png" alt="Two turquoise glass chat bubbles with ivory BB lettering on a plum background" width="96">
+
+In Safari or Chrome, open ThreadPalette's plugin settings. Under **Home screen icon**, select **Add BB with this icon**. Keep the page with the new icon open while you add it:
+
+- **iPhone:** In Safari, tap **Share > Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
+- **Android:** In Chrome, open the menu and choose **Add to Home screen > Install**. A browser shortcut can reopen the instructions page, where **Open BB** takes you to your workspace.
+
+If you're already using BB from the Home Screen, the setting shows the address to open in Safari or Chrome. This flow supplies the artwork at installation time. Your phone manages any icon you have already installed.
+
+To use your own artwork in a source build, replace `assets/home-icon-192.png` and `assets/home-icon-512.png` with square PNGs of those sizes, then [rebuild the plugin](#build-from-source). Both sizes should show the same design.
 
 ## iPhone notifications
 

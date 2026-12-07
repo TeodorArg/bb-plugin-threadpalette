@@ -4,14 +4,14 @@ ThreadPalette brings running threads to the top of the BB sidebar. Give each pro
 
 **Requires BB 0.51.x.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
-<img src="screenshots/sidebar.png" alt="An expanded project with a running thread listed first, above the All threads section" width="500">
+<img src="screenshots/sidebar.png" alt="A running thread under Atlas Mobile and two threads under General Threads, each group marked by a vertical guide" width="500">
 
 ## Install
 
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.1
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.4.2
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:

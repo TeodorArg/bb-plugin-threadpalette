@@ -128,10 +128,10 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
       });
       ownRows = grouped ? h("div", { key: "general" },
         h("button", {
-          type: "button", className: "threadpalette-project-toggle", "aria-expanded": generalOpen,
+          type: "button", className: "threadpalette-project-toggle threadpalette-general-toggle", "aria-expanded": generalOpen,
           onClick: () => setCollapsedGeneral(generalOpen ? project.id : null),
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), "General Threads"),
-        rows) : rows;
+        generalOpen && h("div", { className: "threadpalette-project-contents" }, rows)) : rows;
     }
     const children = open && grouped && Array.from(childIds, id => projectsById.get(id)).sort(activeProjectsFirst).map(projectRow);
     const below = grouped && appearance.generalThreadsPosition === "below";

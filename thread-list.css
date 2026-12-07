@@ -33,6 +33,8 @@
 
 .threadpalette-project-toggle, .threadpalette-thread-menu { cursor: pointer; }
 
+.threadpalette-general-toggle { width: 100%; border-radius: 6px; }
+
 .threadpalette-project-name, .threadpalette-thread-title, .threadpalette-thread-project {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -63,7 +65,7 @@
 
 .threadpalette-project-icon svg { width: 100%; height: 100%; }
 
-.threadpalette-project-heading:hover, .threadpalette-thread-row:hover, .threadpalette-thread-row[data-threadpalette-active="true"] {
+.threadpalette-project-heading:hover, .threadpalette-general-toggle:hover, .threadpalette-thread-row:hover, .threadpalette-thread-row[data-threadpalette-active="true"] {
   background-color: var(--sidebar-accent);
 }
 

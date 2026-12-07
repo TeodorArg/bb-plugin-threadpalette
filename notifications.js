@@ -23,13 +23,33 @@ async function saveSubscription(rpc, subscription) {
   await rpc.call("webPush.subscribe", { endpoint, keys });
 }
 
+async function currentSubscription(rpc, subscription, publicKey) {
+  if (!subscription) return null;
+  const key = new Uint8Array(subscription.options.applicationServerKey);
+  const expected = atob(publicKey.replace(/-/g, "+").replace(/_/g, "/"));
+  if (key.length === expected.length && key.every((byte, i) => byte === expected.charCodeAt(i))) {
+    return subscription;
+  }
+
+  // After a server key change, Apple requires a fresh subscription authorized by a tap.
+  await subscription.unsubscribe();
+  await rpc.call("webPush.unsubscribe", { endpoint: subscription.endpoint });
+  return null;
+}
+
 async function refreshSubscription(rpc) {
   const url = new URL(workerPath, location.origin);
   const registration = await navigator.serviceWorker.getRegistration(url.href);
   // An unrelated worker at "/" can also match this URL.
   if (registration?.active?.scriptURL !== url.href) return;
   const subscription = await registration.pushManager.getSubscription();
-  if (subscription) await saveSubscription(rpc, subscription);
+  if (!subscription) return;
+  const publicKey = await rpc.call("webPush.publicKey", {});
+  if (await currentSubscription(rpc, subscription, publicKey)) {
+    await saveSubscription(rpc, subscription);
+  } else {
+    toast.message("Turn on iPhone notifications again in ThreadPalette settings.");
+  }
 }
 
 async function prepareWorker() {
@@ -65,7 +85,8 @@ function PushSettings() {
       const [registration, publicKey] = await Promise.all([
         prepareWorker(), rpc.call("webPush.publicKey", {}),
       ]);
-      const subscription = await registration.pushManager.getSubscription();
+      const existing = await registration.pushManager.getSubscription();
+      const subscription = await currentSubscription(rpc, existing, publicKey);
       if (live) setSetup({ registration, publicKey, subscription });
     }
     load().catch(failure => { if (live) setError(failure.message); });

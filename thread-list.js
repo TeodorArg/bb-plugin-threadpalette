@@ -15,7 +15,7 @@ import AppearanceEditor, { iconChoices, isProjectEmoji, ProjectIcon } from "./ap
 import { createElement as h, useEffect, useState } from "react";
 
 function menuTrigger(props) {
-  return h("button", { ...props, type: "button", className: "threadpalette-thread-menu", "aria-label": "Действия с тредом" }, "⋯");
+  return h("button", { ...props, type: "button", className: "threadpalette-thread-menu", "aria-label": "Thread actions" }, "⋯");
 }
 
 function ThreadRow({ thread, projectName, activeThreadId, shortcutTarget, onNavigate }) {
@@ -81,7 +81,7 @@ function ProjectHeading({ project, open, toggle, newThread }) {
     setEditing(false);
   }
 
-  const editLabel = "Оформление проекта " + project.name;
+  const editLabel = "Edit appearance for " + project.name;
   return h("div", { className: "threadpalette-project-heading" },
     h("button", {
       type: "button", className: "threadpalette-project-toggle", "aria-expanded": open, onClick: toggle,
@@ -100,8 +100,8 @@ function ProjectHeading({ project, open, toggle, newThread }) {
       "aria-haspopup": "dialog", onClick: () => setEditing(true),
     }, h(Icon, { name: "Edit", "aria-hidden": true })),
     h("button", {
-      type: "button", className: "threadpalette-project-action threadpalette-project-new", "aria-label": "Новый тред в " + project.name,
-      title: "Новый тред в " + project.name, onClick: newThread,
+      type: "button", className: "threadpalette-project-action threadpalette-project-new", "aria-label": "New thread in " + project.name,
+      title: "New thread in " + project.name, onClick: newThread,
     }, h(Icon, { name: "Plus", "aria-hidden": true })),
     editing && h(AppearanceEditor, { project, initial: appearance, onSave: save, onClose: () => setEditing(false) }));
 }
@@ -145,20 +145,20 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
           treeThreadIds.add(thread.id);
           return h(ThreadRow, { key: thread.id, thread, activeThreadId, onNavigate, shortcutTarget: true });
         }),
-        !own.length && status === "ready" && h("div", { className: "threadpalette-general-label" }, "Пока нет тредов")));
+        !own.length && status === "ready" && h("div", { className: "threadpalette-general-label" }, "No threads yet")));
   }
 
   return h("div", { className: "threadpalette-thread-list" },
     h("section", { "aria-label": "Projects" },
       h("h2", { className: "threadpalette-section-title" }, "Projects"),
       visibleProjects.map(projectRow)),
-    h("section", { "aria-label": "Все треды" },
-      h("h2", { className: "threadpalette-section-title" }, "Все треды"),
+    h("section", { "aria-label": "All threads" },
+      h("h2", { className: "threadpalette-section-title" }, "All threads"),
       visibleThreads.map(thread => h(ThreadRow, {
         key: thread.id, thread, activeThreadId, onNavigate,
         shortcutTarget: !treeThreadIds.has(thread.id),
-        projectName: projectsById.get(thread.projectId)?.name ?? "Без проекта",
+        projectName: projectsById.get(thread.projectId)?.name ?? "No project",
       })),
       !visibleThreads.length && h("div", { className: "threadpalette-general-label" },
-        status === "ready" ? "Пока нет тредов" : status === "loading" ? "Загрузка…" : "Не удалось загрузить треды")));
+        status === "ready" ? "No threads yet" : status === "loading" ? "Loading…" : "Couldn't load threads.")));
 }

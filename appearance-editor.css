@@ -109,7 +109,6 @@ dialog.threadpalette-appearance {
 .threadpalette-appearance-grid svg { width: 20px; height: 20px; }
 .threadpalette-appearance-emoji, .threadpalette-appearance-grid button { font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
 .threadpalette-appearance-line, .threadpalette-appearance-custom { justify-content: space-between; }
-.threadpalette-appearance-line label { flex: 1; justify-content: space-between; }
 .threadpalette-appearance input[type="color"] { width: 44px; height: 44px; padding: 4px; cursor: pointer; }
 .threadpalette-appearance input[type="text"] { width: 60%; font-size: 16px; }
 .threadpalette-appearance small { font-size: 13px; color: var(--muted-foreground, GrayText); }

@@ -9,7 +9,8 @@ function needsSafariBanner() {
     && window.Notification?.permission !== "granted";
 }
 
-const bannerId = threadId => `threadpalette-background-chat-${threadId}`;
+const bannerPrefix = "threadpalette-background-chat-";
+const bannerId = threadId => bannerPrefix + threadId;
 
 function SafariNotifications() {
   const { threadId } = useBbContext();
@@ -80,6 +81,9 @@ function SafariNotifications() {
     return () => {
       document.removeEventListener("visibilitychange", updateVisibility);
       disconnect();
+      for (const { id } of toast.getToasts()) {
+        if (typeof id === "string" && id.startsWith(bannerPrefix)) toast.dismiss(id);
+      }
     };
   }, []);
   return null;

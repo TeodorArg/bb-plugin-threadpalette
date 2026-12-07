@@ -15,5 +15,5 @@
     "app": "./app.js"
   },
   "dependencies": {"web-push": "3.6.7"},
-  "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/sidebar.png", "./screenshots/appearance.png"]}
+  "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/sidebar.png", "./screenshots/appearance.png", "./screenshots/iphone-notifications.png"]}
 }

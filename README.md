@@ -4,7 +4,7 @@
 
 Give each project its own icon or emoji in the BB sidebar. Group related projects under one parent and collapse **General Threads** to keep the child projects in view. Projects with active threads open automatically and move to the top of their group.
 
-<img src="screenshots/sidebar.png" alt="Orbit Studio expanded in the sidebar, with General Threads below its two child projects" width="520">
+<img src="screenshots/sidebar.png" alt="An active thread at the top of its expanded project and the combined All threads list" width="520">
 
 [Install](#install) · [Sidebar controls](#sidebar-controls) · [Group related projects](#group-related-projects) · [Project appearance](#project-appearance) · [iPhone notifications](#iphone-notifications) · [Build from source](#build-from-source)
 
@@ -76,6 +76,8 @@ To receive a system notification when a turn finishes while your iPhone is locke
 3. Tap **Allow** in the iOS prompt. To check delivery, lock the phone and let a turn finish in a thread with the **All** notification level. Tap the notification to open the thread.
 
 ThreadPalette sends the thread title and a completion notice directly to each subscribed iPhone. This delivery uses the web notification switch and thread level and can arrive while you are using another device.
+
+<img src="screenshots/iphone-notifications.png" alt="ThreadPalette settings with the Turn on notifications button on iPhone" width="400">
 
 To stop lock-screen notifications on this iPhone, open the same settings and tap **Turn off notifications**.
 

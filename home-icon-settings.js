@@ -1,3 +1,4 @@
+import { iconBase } from "./home-icon-url.js";
 import { createElement as h } from "react";
 
 const route = "/api/v1/plugins/threadpalette/http/";
@@ -19,6 +20,26 @@ function HomeIconSettings() {
 }
 
 export function registerHomeIcon(app) {
+  app.contentScripts.register({
+    id: "home-screen-icon",
+    mount() {
+      const originals = [];
+      function replaceLink(rel, href, attributes) {
+        const original = document.head.querySelector('link[rel="' + rel + '"]');
+        const link = document.createElement("link");
+        if (original) link.id = original.id;
+        link.rel = rel;
+        link.href = href;
+        Object.assign(link, attributes);
+        if (original) original.replaceWith(link);
+        else document.head.append(link);
+        originals.push(() => original ? link.replaceWith(original) : link.remove());
+      }
+      replaceLink("apple-touch-icon", iconBase + "home-icon-512.png", { sizes: "512x512" });
+      replaceLink("manifest", route + "home-icon.webmanifest", { crossOrigin: "use-credentials" });
+      return () => originals.forEach(restore => restore());
+    },
+  });
   app.slots.settingsSection({
     id: "home-screen-icon",
     title: "Home screen icon",

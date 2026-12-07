@@ -1,3 +1,4 @@
+import { iconBase } from "./home-icon-url.js";
 import icon512 from "./assets/home-icon-512.png" with { type: "bytes" };
 import icon192 from "./assets/home-icon-192.png" with { type: "bytes" };
 
@@ -13,8 +14,8 @@ const manifest = {
   background_color: "#ffffff",
   theme_color: "#ffffff",
   icons: [
-    { src: smallIcon, sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: largeIcon, sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: iconBase + smallIcon, sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: iconBase + largeIcon, sizes: "512x512", type: "image/png", purpose: "any" },
   ],
 };
 
@@ -26,9 +27,9 @@ const installPage = `<!doctype html>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BB">
   <title>BB</title>
-  <link rel="manifest" href="./home-icon.webmanifest">
-  <link rel="apple-touch-icon" sizes="512x512" href="${largeIcon}">
-  <link rel="icon" type="image/png" href="${smallIcon}">
+  <link rel="manifest" crossorigin="use-credentials" href="./home-icon.webmanifest">
+  <link rel="apple-touch-icon" sizes="512x512" href="${iconBase}${largeIcon}">
+  <link rel="icon" type="image/png" href="${iconBase}${smallIcon}">
   <script>
     if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) {
       location.replace("/");

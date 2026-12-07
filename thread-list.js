@@ -58,7 +58,7 @@ function ProjectHeading({ project, open, toggle, newThread, appearance, ready, s
     }, appearance.emoji || h(ProjectIcon, { name: appearance.icon || "Folder" })),
     h("span", {
       className: "threadpalette-project-name", title: project.name,
-      style: { color: appearance.nameColor, fontWeight: appearance.bold ? 700 : undefined },
+      style: { color: appearance.nameColor, fontWeight: appearance.bold ? 800 : 400 },
     }, project.name)),
     h("button", {
       type: "button", className: "threadpalette-project-action threadpalette-project-edit", title: editLabel, "aria-label": editLabel,

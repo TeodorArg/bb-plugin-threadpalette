@@ -133,7 +133,7 @@ export default function AppearanceEditor({ project, initial, onSave, onClose }) 
           ? h("span", { className: "threadpalette-appearance-emoji", "aria-hidden": true }, valid ? emoji : "")
           : h("span", { className: "threadpalette-project-icon", style: { color: draft.iconColor } },
               h(ProjectIcon, { name: draft.icon || "Folder", "aria-hidden": true })),
-        h("span", { style: { color: draft.nameColor, fontWeight: draft.bold ? 700 : 550 } }, project.name))),
+        h("span", { style: { color: draft.nameColor, fontWeight: draft.bold ? 800 : 400 } }, project.name))),
 
     h("div", { className: "threadpalette-appearance-body" },
       h("div", { role: "tablist", "aria-label": "Project symbol", className: "threadpalette-appearance-tabs" },

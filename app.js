@@ -9,7 +9,7 @@ export default definePluginApp((app) => {
   app.slots.experimental_threadList({
     id: "projects",
     title: "Projects and threads",
-    description: "Expandable projects followed by all visible threads, newest first.",
+    description: "Browse projects and threads with active work first.",
     component: ThreadList,
   });
   // Keep shell styles active while this plugin is enabled in the window.

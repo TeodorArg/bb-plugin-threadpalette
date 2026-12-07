@@ -1,6 +1,6 @@
 ## In the sidebar
 
-Expand a project to see its conversations. Below the project list, **All threads** shows conversations across projects, newest first, with a project name beside each one. Unread threads are highlighted. The plus button beside a project opens the composer for a new thread there.
+Projects with active threads move to the top of their group and open automatically. In each project, active threads appear first. Select **All threads** to show or hide the combined list, which uses the same order and shows the project name beside each thread. Unread threads are highlighted. The plus button beside a project opens the composer for a new thread there.
 
 ## Group related projects
 

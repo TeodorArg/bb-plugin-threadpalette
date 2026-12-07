@@ -77,7 +77,8 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
   const { values: settings } = useSettings();
   const navigate = useBbNavigate();
   const appearances = useAppearances(projects);
-  const [expanded, setExpanded] = useState(() => new Set());
+  const [projectOverrides, setProjectOverrides] = useState(() => new Map());
+  const [allThreadsOpen, setAllThreadsOpen] = useState(true);
   const [collapsedGeneral, setCollapsedGeneral] = useState(null);
   const projectsById = new Map(projects.map(project => [project.id, project]));
   const parent = projectsById.get(settings?.parentProject);
@@ -91,26 +92,30 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
   const visibleProjects = projects.filter(project => !project.isPersonal && !childIds.has(project.id));
 
   const visibleThreads = threads.filter(thread => !thread.isArchived && !thread.isHidden)
-    .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+    .sort((a, b) => Number(b.status === "active") - Number(a.status === "active")
+      || b.createdAt - a.createdAt || a.id.localeCompare(b.id));
   const projectThreads = new Map();
+  const activeProjects = new Set();
   for (const thread of visibleThreads) {
+    if (thread.status === "active") activeProjects.add(thread.projectId);
     if (!projectThreads.has(thread.projectId)) projectThreads.set(thread.projectId, []);
     projectThreads.get(thread.projectId).push(thread);
   }
 
-  function toggleProject(id) {
-    setExpanded(current => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  if (parent && [...childIds].some(id => activeProjects.has(id))) activeProjects.add(parent.id);
+
+  function activeProjectsFirst(a, b) {
+    return Number(activeProjects.has(b.id)) - Number(activeProjects.has(a.id));
+  }
+
+  function toggleProject(id, open) {
+    setProjectOverrides(current => new Map(current).set(id, !open));
   }
 
   // BB's keyboard navigation should visit each thread once across both lists.
   const treeThreadIds = new Set();
   function projectRow(project) {
-    const open = expanded.has(project.id);
+    const open = projectOverrides.get(project.id) ?? activeProjects.has(project.id);
     const own = projectThreads.get(project.id) ?? [];
     const grouped = project.id === parent?.id && childIds.size > 0;
     const appearance = appearances.values[project.id] ?? {};
@@ -128,12 +133,12 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), "General Threads"),
         rows) : rows;
     }
-    const children = open && grouped && Array.from(childIds, id => projectRow(projectsById.get(id)));
+    const children = open && grouped && Array.from(childIds, id => projectsById.get(id)).sort(activeProjectsFirst).map(projectRow);
     const below = grouped && appearance.generalThreadsPosition === "below";
     return h("div", { key: project.id, className: "threadpalette-project", "data-sidebar-project-id": project.id },
       h(ProjectHeading, {
         appearance, showGeneralThreadsPosition: grouped, ready: appearances.ready, save: appearances.save,
-        project, open, toggle: () => toggleProject(project.id),
+        project, open, toggle: () => toggleProject(project.id, open),
         newThread: () => { navigate.toCompose({ projectId: project.id, focusPrompt: true }); onNavigate(); },
       }),
       open && h("div", { className: "threadpalette-project-contents" },
@@ -148,14 +153,18 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
       h("h2", { className: "threadpalette-section-title" }, "Projects"),
       appearances.error && h("div", { role: "alert" }, "Couldn't sync project appearance. ",
         h("button", { type: "button", onClick: appearances.retry }, "Retry")),
-      visibleProjects.map(projectRow)),
+      visibleProjects.sort(activeProjectsFirst).map(projectRow)),
     h("section", { "aria-label": "All threads" },
-      h("h2", { className: "threadpalette-section-title" }, "All threads"),
-      visibleThreads.map(thread => h(ThreadRow, {
+      h("h2", { className: "threadpalette-section-title" },
+        h("button", {
+          type: "button", className: "threadpalette-project-toggle", "aria-expanded": allThreadsOpen,
+          onClick: () => setAllThreadsOpen(open => !open),
+        }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), "All threads")),
+      allThreadsOpen && visibleThreads.map(thread => h(ThreadRow, {
         key: thread.id, thread, activeThreadId, onNavigate,
         shortcutTarget: !treeThreadIds.has(thread.id),
         projectName: projectsById.get(thread.projectId)?.name ?? "No project",
       })),
-      !visibleThreads.length && h("div", { className: "threadpalette-general-label" },
+      allThreadsOpen && !visibleThreads.length && h("div", { className: "threadpalette-general-label" },
         status === "ready" ? "No threads yet" : status === "loading" ? "Loading…" : "Couldn't load threads.")));
 }

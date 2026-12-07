@@ -11,7 +11,7 @@ ThreadPalette brings running threads to the top of the BB sidebar. Give each pro
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.3.1
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.3.2
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:

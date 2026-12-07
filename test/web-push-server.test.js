@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { workerScript } from "../web-push-worker.js";
 import webPush from "web-push";
 import { registerWebPush, webPushMigrations } from "../web-push-server.js";
 
@@ -41,11 +43,30 @@ test("thread completion parses the built-in level response before sending to App
   assert.equal(send.mock.callCount(), 1);
   assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), { title: thread.title, threadId: thread.id });
 
+  let push;
+  const showNotification = t.mock.fn();
+  runInNewContext(workerScript, { self: {
+    registration: { showNotification },
+    addEventListener(type, handler) { if (type === "push") push = handler; },
+  } });
+  for (const name of [thread.title, "First task", thread.id]) {
+    const notice = JSON.parse(send.mock.calls.at(-1).arguments[1]);
+    push({ data: { json: () => notice }, waitUntil() {} });
+    const [heading, options] = showNotification.mock.calls.at(-1).arguments;
+    assert.equal(heading, "Turn finished");
+    assert.equal(options.body, name);
+    assert.equal(options.data.threadId, thread.id);
+    if (name === thread.id) break;
+    thread.titleFallback = thread.title ? "First task" : null;
+    thread.title = null;
+    await onIdle({ thread });
+  }
+
   levels[thread.id].ancestorCap = { level: "muted", threadId: "thr_parent" };
   await onIdle({ thread });
-  assert.equal(send.mock.callCount(), 1);
+  assert.equal(send.mock.callCount(), 3);
 
   levels = null;
   await assert.rejects(onIdle({ thread }), /Invalid thread notification levels/);
-  assert.equal(send.mock.callCount(), 1);
+  assert.equal(send.mock.callCount(), 3);
 });

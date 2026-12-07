@@ -12,4 +12,4 @@ Select the pencil beside the project. Choose a colored icon or an emoji, then se
 
 ## Requirements and storage
 
-ThreadPalette works with BB 0.51.x. Your BB server stores the settings for each project and shares them with your other connected clients. Optional in-page banners on iPhone Safari use web notices from BB's push-notifications plugin.
+ThreadPalette works with BB 0.51.x. Your BB server stores the settings for each project and shares them with your other connected clients. On iPhone, a banner in Safari can take you to another thread. For notifications on the lock screen, add BB to your Home Screen over HTTPS and enable notifications in ThreadPalette's settings on that iPhone (iOS 17 or later).

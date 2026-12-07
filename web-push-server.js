@@ -1,0 +1,83 @@
+import { ECDH } from "node:crypto";
+import webPush from "web-push";
+import { schema } from "./appearance-contract.js";
+import { webPushContract } from "./web-push-contract.js";
+import { workerScript } from "./web-push-worker.js";
+
+export const webPushMigrations = [
+  "CREATE TABLE ios_push_keys (id INTEGER PRIMARY KEY CHECK (id = 1), public_key TEXT NOT NULL, private_key TEXT NOT NULL)",
+  "CREATE TABLE ios_push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL)",
+];
+
+const levels = ["all", "input-only", "muted"];
+const threadLevels = schema(value => value && typeof value === "object" && !Array.isArray(value)
+  && Object.values(value).every(row => row && (row.own === "inherit" || levels.includes(row.own))
+    && (row.ancestorCap === null || levels.includes(row.ancestorCap?.level))), "Invalid thread levels.");
+
+async function shouldNotify(bb, thread) {
+  const pluginId = "push-notifications";
+  const [{ values }, rows] = await Promise.all([
+    bb.sdk.plugins.getSettings({ pluginId }),
+    bb.sdk.plugins.callRpc({ pluginId, method: "threadNotifications.keyed",
+      input: { keys: [thread.id] }, outputSchema: threadLevels }),
+  ]);
+  const row = rows[thread.id];
+  if (!values.webEnabled || !row || (row.ancestorCap && row.ancestorCap.level !== "all")) return false;
+  if (row.own !== "inherit") return row.own === "all";
+  if (thread.parentThreadId && values.childLevel !== "inherit") return values.childLevel === "all";
+  return values.defaultLevel === "all";
+}
+
+export function registerWebPush(bb, db) {
+  const storedKeys = db.prepare("SELECT public_key AS publicKey, private_key AS privateKey FROM ios_push_keys WHERE id = 1");
+  const saveKeys = db.prepare("INSERT OR IGNORE INTO ios_push_keys VALUES (1, ?, ?)");
+  const save = db.prepare(`INSERT INTO ios_push_subscriptions VALUES (?, ?, ?)
+    ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth`);
+  const remove = db.prepare("DELETE FROM ios_push_subscriptions WHERE endpoint = ?");
+  const expire = db.prepare("DELETE FROM ios_push_subscriptions WHERE endpoint = ? AND p256dh = ? AND auth = ?");
+  const all = db.prepare("SELECT endpoint, p256dh, auth FROM ios_push_subscriptions");
+
+  function getKeys() {
+    const existing = storedKeys.get();
+    if (existing) return existing;
+    const keys = webPush.generateVAPIDKeys();
+    saveKeys.run(keys.publicKey, keys.privateKey);
+    return storedKeys.get();
+  }
+
+  bb.http.route("GET", "/push-worker.js", () => new Response(workerScript, {
+    headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" },
+  }));
+  bb.rpc.register(webPushContract, {
+    "webPush.publicKey": () => getKeys().publicKey,
+    "webPush.subscribe"({ endpoint, keys }) {
+      // Validate the actual P-256 point before accepting a durable subscription.
+      try { ECDH.convertKey(Buffer.from(keys.p256dh, "base64url"), "prime256v1"); }
+      catch { throw new Error("Invalid subscription public key."); }
+      save.run(endpoint, keys.p256dh, keys.auth);
+      return true;
+    },
+    "webPush.unsubscribe"({ endpoint }) {
+      remove.run(endpoint);
+      return true;
+    },
+  });
+
+  bb.events.on("thread.idle", async ({ thread }) => {
+    if (thread.visibility !== "visible" || thread.archivedAt || thread.deletedAt) return;
+    const devices = all.all();
+    if (!devices.length || !await shouldNotify(bb, thread)) return;
+    const payload = JSON.stringify({ title: (thread.title || "BB thread").slice(0, 100), threadId: thread.id });
+    const vapidDetails = { ...getKeys(), subject: "https://github.com/TeodorArg/bb-plugin-threadpalette" };
+    await Promise.all(devices.map(async ({ endpoint, p256dh, auth }) => {
+      try {
+        await webPush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
+          vapidDetails, TTL: 3600, timeout: 10000,
+        });
+      } catch (error) {
+        if (error.statusCode === 404 || error.statusCode === 410) expire.run(endpoint, p256dh, auth);
+        else bb.log.warn("Could not deliver an iPhone thread notification.");
+      }
+    }));
+  });
+}

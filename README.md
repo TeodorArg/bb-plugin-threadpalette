@@ -6,14 +6,14 @@ Give each project its own icon or emoji in the BB sidebar. Group related project
 
 <img src="screenshots/sidebar.png" alt="Orbit Studio expanded in the sidebar, with General Threads below its two child projects" width="520">
 
-[Install](#install) · [Sidebar controls](#sidebar-controls) · [Group related projects](#group-related-projects) · [Project appearance](#project-appearance) · [Build from source](#build-from-source)
+[Install](#install) · [Sidebar controls](#sidebar-controls) · [Group related projects](#group-related-projects) · [Project appearance](#project-appearance) · [iPhone notifications](#iphone-notifications) · [Build from source](#build-from-source)
 
 ## Install
 
 Run this command on the machine that hosts your BB server:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.2.0
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.3.0
 ```
 
 Open the sidebar. If you see **Projects** above **All threads**, ThreadPalette is active. To switch from another layout, open **Settings > Appearance**. Under **Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it with the BB CLI:
@@ -62,18 +62,32 @@ Your BB server stores each project's appearance and the saved position of Genera
 
 If you used a version that stored colors and icons in the browser, open the updated sidebar in that browser to import them. ThreadPalette imports a project's browser settings only if the server has no saved settings or reset for that project.
 
+## iPhone notifications
+
+While BB is visible in Safari, a banner can take you to a different thread when it needs attention or finishes a turn. Select **Open chat** to read it. Enable **Web notifications** in BB's **Push notifications** plugin settings. If **Notify the device you're using first** is on, BB may delay the banner by 90 seconds when you're working on another device. Reading the thread there cancels the delayed notice.
+
+To receive a system notification when a turn finishes while your iPhone is locked, use BB over HTTPS on iOS 17 or later:
+
+1. Open BB in Safari, tap **Share > Add to Home Screen**, and enable **Open as Web App** if offered.
+2. Launch BB from that icon. Open ThreadPalette's plugin settings and tap **Turn on notifications**.
+3. Tap **Allow** in the iOS prompt. To check delivery, lock the phone and let a turn finish in a thread with the **All** notification level. Tap the notification to open the thread.
+
+ThreadPalette sends the thread title and a completion notice directly to each subscribed iPhone. This delivery uses the web notification switch and thread level and can arrive while you are using another device.
+
+To stop lock-screen notifications on this iPhone, open the same settings and tap **Turn off notifications**.
+
 ## Other changes in BB
 
 - **Composer:** BB uses its compact layout when the composer is collapsed, including in wide chat panes.
-- **iPhone Safari:** While BB is visible, a banner can take you to another thread that has a notification. This uses web notices from BB's push-notifications plugin when browser notification permission has not been granted.
 
 ## Build from source
 
-ThreadPalette is written in JavaScript and CSS. BB provides the plugin SDK and React runtime, and its CLI builds the plugin without a separate package install. Project settings are stored in the plugin's SQLite database on the BB server.
+ThreadPalette is written in JavaScript and CSS. BB provides the plugin SDK and React runtime. The server uses the web-push package to send encrypted notifications. Project settings are stored in the plugin's SQLite database on the BB server.
 
 ```sh
 git clone https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
+npm ci
 bb plugin build .
 bb plugin install .
 ```

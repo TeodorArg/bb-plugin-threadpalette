@@ -28,7 +28,7 @@ function isAppearance(value) {
 }
 
 // BB RPC accepts Standard Schema v1 validators on both sides of the wire.
-function schema(accepts, message) {
+export function schema(accepts, message) {
   return { "~standard": {
     version: 1,
     vendor: "threadpalette",

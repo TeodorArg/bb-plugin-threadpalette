@@ -1,6 +1,5 @@
 import { ECDH } from "node:crypto";
 import webPush from "web-push";
-import { schema } from "./appearance-contract.js";
 import { webPushContract } from "./web-push-contract.js";
 import { workerScript } from "./web-push-worker.js";
 
@@ -10,9 +9,17 @@ export const webPushMigrations = [
 ];
 
 const levels = ["all", "input-only", "muted"];
-const threadLevels = schema(value => value && typeof value === "object" && !Array.isArray(value)
-  && Object.values(value).every(row => row && (row.own === "inherit" || levels.includes(row.own))
-    && (row.ancestorCap === null || levels.includes(row.ancestorCap?.level))), "Invalid thread levels.");
+// Outgoing BB SDK calls expect a parser, unlike the Standard Schema used for incoming RPCs.
+const threadLevels = {
+  parse(rows) {
+    if (!rows || typeof rows !== "object" || Array.isArray(rows)
+        || !Object.values(rows).every(row => row && (row.own === "inherit" || levels.includes(row.own))
+          && (row.ancestorCap === null || levels.includes(row.ancestorCap?.level)))) {
+      throw new Error("Invalid thread notification levels.");
+    }
+    return rows;
+  },
+};
 
 async function shouldNotify(bb, thread) {
   const pluginId = "push-notifications";
@@ -74,9 +81,11 @@ export function registerWebPush(bb, db) {
         await webPush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
           vapidDetails, TTL: 3600, timeout: 10000,
         });
+        bb.log.info("Apple accepted an iPhone thread notification.");
       } catch (error) {
         if (error.statusCode === 404 || error.statusCode === 410) expire.run(endpoint, p256dh, auth);
-        else bb.log.warn("Could not deliver an iPhone thread notification.");
+        const status = Number.isInteger(error.statusCode) ? "HTTP " + error.statusCode : "network or request error";
+        bb.log.warn("iPhone push failed (" + status + ").");
       }
     }));
   });

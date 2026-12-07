@@ -3,11 +3,15 @@ import { registerWebPush, webPushMigrations } from "./web-push-server.js";
 import { appearanceContract } from "./appearance-contract.js";
 
 export default function register(bb) {
-  bb.settings.define({
-    parentProject: { type: "project", label: "Parent project" },
+  const settings = bb.settings.define({
+    language: {
+      type: "select", label: "Language / Язык", options: ["en", "ru"],
+      experimental_optionLabels: { en: "English", ru: "Русский" }, default: "en",
+    },
+    parentProject: { type: "project", label: "Parent project / Родительский проект" },
     childProjects: {
-      type: "string", label: "Child project IDs", default: "",
-      description: "Enter project IDs in sidebar order, separated by commas or spaces.",
+      type: "string", label: "Child project IDs / ID подпроектов", default: "",
+      description: "Enter IDs in sidebar order, separated by commas or spaces. Укажите ID в нужном порядке через запятую или пробел.",
     },
   });
   const db = bb.storage.database();
@@ -15,8 +19,8 @@ export default function register(bb) {
     "CREATE TABLE project_appearance (project_id TEXT PRIMARY KEY, settings TEXT NOT NULL)",
     ...webPushMigrations,
   ]);
-  registerWebPush(bb, db);
-  registerHomeIcon(bb);
+  registerWebPush(bb, db, settings);
+  registerHomeIcon(bb, settings);
 
   const all = db.prepare("SELECT project_id, settings FROM project_appearance");
   const one = db.prepare("SELECT settings FROM project_appearance WHERE project_id = ?");

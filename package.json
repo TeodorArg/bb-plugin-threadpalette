@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-threadpalette",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "author": "TeodorArg",
@@ -9,7 +9,7 @@
   "keywords": ["bb-plugin", "sidebar", "projects", "project-icons", "emoji", "threads", "cross-device"],
   "bb": {
     "name": "ThreadPalette",
-    "description": "Group BB projects, customize their icons and colors, keep running threads first, and get iPhone notifications when a turn finishes.",
+    "description": "Group projects in the BB sidebar, choose icons or emoji, and get iPhone notifications when a turn finishes. Available in English and Russian.",
     "branding": {"icon": "Palette"},
     "server": "./server.js",
     "app": "./app.js"

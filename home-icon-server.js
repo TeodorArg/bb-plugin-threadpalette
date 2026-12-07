@@ -19,8 +19,10 @@ const manifest = {
   ],
 };
 
-const installPage = `<!doctype html>
-<html lang="en">
+function installPage(language) {
+  const russian = language === "ru";
+  return `<!doctype html>
+<html lang="${russian ? "ru" : "en"}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,18 +48,23 @@ const installPage = `<!doctype html>
   </style>
 </head>
 <body><main>
-  <img src="${smallIcon}" width="96" height="96" alt="BB Home Screen icon">
-  <h1>Add BB to your Home Screen</h1>
+  <img src="${smallIcon}" width="96" height="96" alt="${russian ? "Значок BB для главного экрана" : "BB Home Screen icon"}">
+  <h1>${russian ? "Добавьте BB на главный экран" : "Add BB to your Home Screen"}</h1>
   <h2>iPhone</h2>
-  <p>In Safari on this page, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p>
+  <p>${russian
+    ? "В Safari нажмите <strong>«Поделиться»</strong>, затем <strong>«На экран „Домой“»</strong>. Если появится переключатель <strong>«Открыть как веб-приложение»</strong>, включите его. Нажмите <strong>«Добавить»</strong>."
+    : "In Safari on this page, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>."}</p>
   <h2>Android</h2>
-  <p>In Chrome on this page, open the menu and tap <strong>Add to Home screen</strong>. Choose <strong>Install</strong> if Chrome offers it. A browser shortcut may reopen this page. Use <strong>Open BB</strong> below to continue.</p>
-  <a href="/">Open BB</a>
+  <p>${russian
+    ? "В меню Chrome выберите <strong>«Установить и создать ярлык»</strong>. Если Chrome предложит установить приложение, нажмите <strong>«Установить»</strong>. Если ярлык снова откроет эту страницу, нажмите <strong>«Открыть BB»</strong>."
+    : "In Chrome on this page, open the menu and tap <strong>Install and create shortcut</strong>. Choose <strong>Install</strong> if Chrome offers it. A browser shortcut may reopen this page. Use <strong>Open BB</strong> below to continue."}</p>
+  <a href="/">${russian ? "Открыть BB" : "Open BB"}</a>
 </main></body></html>`;
+}
 
-export function registerHomeIcon(bb) {
-  bb.http.route("GET", "/home-icon-install", () => new Response(installPage, {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+export function registerHomeIcon(bb, settings) {
+  bb.http.route("GET", "/home-icon-install", async () => new Response(installPage((await settings.get()).language), {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   }));
   bb.http.route("GET", "/home-icon.webmanifest", () => new Response(JSON.stringify(manifest), {
     headers: { "Content-Type": "application/manifest+json" },

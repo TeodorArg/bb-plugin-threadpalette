@@ -3,6 +3,7 @@ import { createElement as h, useId, useLayoutEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import editorStyles from "./appearance-editor.css" with { type: "text" };
 
+import { useText } from "./language.js";
 import { iconChoices, isProjectEmoji } from "./appearance-contract.js";
 
 // These two saved icon names have no glyph in the host registry.
@@ -20,6 +21,10 @@ export function ProjectIcon({ name, ...props }) {
         h("rect", { x: 3, y: 14, width: 18, height: 7, rx: 2 }),
         h("path", { d: "M7 6.5h.01M7 17.5h.01M12 6.5h5M12 17.5h5" })));
 }
+const iconLabelsRu = {
+  Folder: "Папка", FileText: "Документ", Code: "Код", Bot: "Робот",
+  Rocket: "Ракета", Zap: "Молния", Server: "Сервер", Smartphone: "Телефон",
+};
 const emojis = ["😀", "😊", "😎", "🤖", "🚀", "🔎", "✍️", "📊", "💼", "🌎", "🏡", "🎯", "🎨", "📚", "🧩", "⭐"];
 function choice(label, content, selected, onClick) {
   return h("button", {
@@ -36,6 +41,7 @@ function colorField(label, value, set) {
 }
 
 export default function AppearanceEditor({ project, initial, showGeneralThreadsPosition, onSave, onClose }) {
+  const text = useText();
   const dialog = useRef(null);
   const tabs = useRef({});
   const id = useId();
@@ -43,7 +49,7 @@ export default function AppearanceEditor({ project, initial, showGeneralThreadsP
   const [draft, setDraft] = useState(initial || {});
   const [mode, setMode] = useState(initial?.emoji ? "emoji" : "icon");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
   const emoji = (draft.emoji || "").trim();
   const emojiMode = mode === "emoji";
   const valid = !emojiMode || isProjectEmoji(emoji);
@@ -105,7 +111,7 @@ export default function AppearanceEditor({ project, initial, showGeneralThreadsP
     event.preventDefault();
     if (!valid || saving) return;
     setSaving(true);
-    setError("");
+    setSaveFailed(false);
     try {
       const settings = {};
       if (emojiMode) settings.emoji = emoji;
@@ -118,7 +124,7 @@ export default function AppearanceEditor({ project, initial, showGeneralThreadsP
       onClose();
     } catch {
       setSaving(false);
-      setError("Couldn't save your changes. Try again.");
+      setSaveFailed(true);
     }
   }
 
@@ -128,8 +134,8 @@ export default function AppearanceEditor({ project, initial, showGeneralThreadsP
     onCancel: event => { event.preventDefault(); if (!saving) onClose(); },
   }, h("style", null, editorStyles), h("form", { onSubmit: save, "aria-busy": saving, inert: saving },
     h("header", null,
-      h("h2", { id: id + "-title" }, "Project appearance"),
-      h("div", { className: "threadpalette-appearance-preview", role: "group", "aria-label": "Preview" },
+      h("h2", { id: id + "-title" }, text("Project appearance", "Оформление проекта")),
+      h("div", { className: "threadpalette-appearance-preview", role: "group", "aria-label": text("Preview", "Предпросмотр") },
         emojiMode
           ? h("span", { className: "threadpalette-appearance-emoji", "aria-hidden": true }, valid ? emoji : "")
           : h("span", { className: "threadpalette-project-icon", style: { color: draft.iconColor } },
@@ -137,43 +143,43 @@ export default function AppearanceEditor({ project, initial, showGeneralThreadsP
         h("span", { style: { color: draft.nameColor, fontWeight: draft.bold ? 800 : 400 } }, project.name))),
 
     h("div", { className: "threadpalette-appearance-body" },
-      h("div", { role: "tablist", "aria-label": "Project symbol", className: "threadpalette-appearance-tabs" },
-        tab("icon", "Icon"), tab("emoji", "Emoji")),
+      h("div", { role: "tablist", "aria-label": text("Project symbol", "Символ проекта"), className: "threadpalette-appearance-tabs" },
+        tab("icon", text("Icon", "Значок")), tab("emoji", text("Emoji", "Эмодзи"))),
 
       h("div", { role: "tabpanel", id: id + "-icon-panel", "aria-labelledby": id + "-icon", hidden: emojiMode },
-        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Choose an icon" },
-          [...iconChoices].map(([name, label]) => choice(label, h(ProjectIcon, { name, "aria-hidden": true }),
+        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": text("Choose an icon", "Выберите значок") },
+          [...iconChoices].map(([name, label]) => choice(text(label, iconLabelsRu[name]), h(ProjectIcon, { name, "aria-hidden": true }),
             (draft.icon || "Folder") === name, () => update({ icon: name })))),
-        colorField("Icon color", draft.iconColor || themeColor, iconColor => update({ iconColor }))),
+        colorField(text("Icon color", "Цвет значка"), draft.iconColor || themeColor, iconColor => update({ iconColor }))),
 
       h("div", { role: "tabpanel", id: id + "-emoji-panel", "aria-labelledby": id + "-emoji", hidden: !emojiMode },
-        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": "Choose an emoji" },
+        h("div", { className: "threadpalette-appearance-grid", role: "group", "aria-label": text("Choose an emoji", "Выберите эмодзи") },
           emojis.map(item => choice(item, item, item === emoji, () => update({ emoji: item })))),
-        h("label", { className: "threadpalette-appearance-custom" }, "Custom emoji",
+        h("label", { className: "threadpalette-appearance-custom" }, text("Custom emoji", "Свой эмодзи"),
           h("input", {
-            type: "text", value: draft.emoji || "", placeholder: "Paste an emoji", autoComplete: "off",
+            type: "text", value: draft.emoji || "", placeholder: text("Paste an emoji", "Вставьте эмодзи"), autoComplete: "off",
             "aria-describedby": id + "-emoji-hint", "aria-invalid": Boolean(emoji && !valid),
             onChange: event => update({ emoji: event.target.value }),
           })),
-        h("small", { id: id + "-emoji-hint" }, emoji && !valid ? "Choose a single emoji." : "You can also use your emoji keyboard.")),
+        h("small", { id: id + "-emoji-hint" }, emoji && !valid ? text("Choose a single emoji.", "Выберите один эмодзи.") : text("You can also use your emoji keyboard.", "Можно ввести эмодзи с клавиатуры."))),
 
-      colorField("Name color", draft.nameColor || themeColor, nameColor => update({ nameColor })),
+      colorField(text("Name color", "Цвет названия"), draft.nameColor || themeColor, nameColor => update({ nameColor })),
       h("label", { className: "threadpalette-appearance-bold" },
         h("input", { type: "checkbox", checked: Boolean(draft.bold), onChange: event => update({ bold: event.target.checked }) }),
-        "Bold project name"),
-      showGeneralThreadsPosition && h("label", { className: "threadpalette-appearance-line" }, "General Threads position",
+        text("Bold project name", "Выделить название полужирным")),
+      showGeneralThreadsPosition && h("label", { className: "threadpalette-appearance-line" }, text("General Threads position", "Раздел «Общие треды»"),
         h("select", {
           value: draft.generalThreadsPosition || "above",
           onChange: event => update({ generalThreadsPosition: event.target.value }),
-        }, h("option", { value: "above" }, "Above projects"), h("option", { value: "below" }, "Below projects")))),
+        }, h("option", { value: "above" }, text("Above projects", "Над подпроектами")), h("option", { value: "below" }, text("Below projects", "Под подпроектами"))))),
 
     h("footer", null,
-      error && h("p", { role: "alert" }, error),
+      saveFailed && h("p", { role: "alert" }, text("Couldn't save your changes. Try again.", "Не удалось сохранить изменения. Попробуйте ещё раз.")),
       h("div", { className: "threadpalette-appearance-actions" },
         h("button", {
-          type: "button", onClick: () => { setDraft({}); setMode("icon"); setError(""); },
-        }, "Reset"),
-        h("button", { type: "button", onClick: onClose }, "Cancel"),
-        h("button", { type: "submit", disabled: !valid || saving }, saving ? "Saving…" : "Save")))));
+          type: "button", onClick: () => { setDraft({}); setMode("icon"); setSaveFailed(false); },
+        }, text("Reset", "Сбросить")),
+        h("button", { type: "button", onClick: onClose }, text("Cancel", "Отмена")),
+        h("button", { type: "submit", disabled: !valid || saving }, saving ? text("Saving…", "Сохранение…") : text("Save", "Сохранить"))))));
   return createPortal(modal, document.body);
 }

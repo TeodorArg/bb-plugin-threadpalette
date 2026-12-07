@@ -35,7 +35,7 @@ async function shouldNotify(bb, thread) {
   return values.defaultLevel === "all";
 }
 
-export function registerWebPush(bb, db) {
+export function registerWebPush(bb, db, settings) {
   const storedKeys = db.prepare("SELECT public_key AS publicKey, private_key AS privateKey FROM ios_push_keys WHERE id = 1");
   const saveKeys = db.prepare("INSERT OR IGNORE INTO ios_push_keys VALUES (1, ?, ?)");
   const save = db.prepare(`INSERT INTO ios_push_subscriptions VALUES (?, ?, ?)
@@ -57,10 +57,13 @@ export function registerWebPush(bb, db) {
   }));
   bb.rpc.register(webPushContract, {
     "webPush.publicKey": () => getKeys().publicKey,
-    "webPush.subscribe"({ endpoint, keys }) {
+    async "webPush.subscribe"({ endpoint, keys }) {
       // Validate the actual P-256 point before accepting a durable subscription.
       try { ECDH.convertKey(Buffer.from(keys.p256dh, "base64url"), "prime256v1"); }
-      catch { throw new Error("Invalid subscription public key."); }
+      catch {
+        const { language } = await settings.get();
+        throw new Error(language === "ru" ? "Недействительный открытый ключ подписки." : "Invalid subscription public key.");
+      }
       save.run(endpoint, keys.p256dh, keys.auth);
       return true;
     },
@@ -74,7 +77,12 @@ export function registerWebPush(bb, db) {
     if (thread.visibility !== "visible" || thread.archivedAt || thread.deletedAt) return;
     const devices = all.all();
     if (!devices.length || !await shouldNotify(bb, thread)) return;
-    const payload = JSON.stringify({ title: (thread.title?.trim() || thread.titleFallback?.trim() || thread.id).slice(0, 100), threadId: thread.id });
+    const { language } = await settings.get();
+    const payload = JSON.stringify({
+      title: (thread.title?.trim() || thread.titleFallback?.trim() || thread.id).slice(0, 100),
+      threadId: thread.id,
+      heading: language === "ru" ? "Работа в треде завершена" : "Turn finished",
+    });
     const vapidDetails = { ...getKeys(), subject: "https://github.com/TeodorArg/bb-plugin-threadpalette" };
     await Promise.all(devices.map(async ({ endpoint, p256dh, auth }) => {
       try {

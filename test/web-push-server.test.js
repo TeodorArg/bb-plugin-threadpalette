@@ -32,8 +32,10 @@ test("thread completion parses the built-in level response before sending to App
       },
     } },
   };
-  registerWebPush(bb, db);
-  handlers["webPush.subscribe"]({
+  let language;
+  const settings = { async get() { return { language }; } };
+  registerWebPush(bb, db, settings);
+  await handlers["webPush.subscribe"]({
     endpoint: "https://web.push.apple.com/example",
     keys: { p256dh: webPush.generateVAPIDKeys().publicKey, auth: randomBytes(16).toString("base64url") },
   });
@@ -41,7 +43,7 @@ test("thread completion parses the built-in level response before sending to App
   const send = t.mock.method(webPush, "sendNotification", async () => ({ statusCode: 201 }));
   await onIdle({ thread });
   assert.equal(send.mock.callCount(), 1);
-  assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), { title: thread.title, threadId: thread.id });
+  assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), { title: thread.title, threadId: thread.id, heading: "Turn finished" });
 
   let push;
   const showNotification = t.mock.fn();
@@ -49,6 +51,9 @@ test("thread completion parses the built-in level response before sending to App
     registration: { showNotification },
     addEventListener(type, handler) { if (type === "push") push = handler; },
   } });
+  // Queued messages from the previous server do not have a heading.
+  push({ data: { json: () => ({ title: thread.title, threadId: thread.id }) }, waitUntil() {} });
+  assert.equal(showNotification.mock.calls.at(-1).arguments[0], "Turn finished");
   for (const name of [thread.title, "First task", thread.id]) {
     const notice = JSON.parse(send.mock.calls.at(-1).arguments[1]);
     push({ data: { json: () => notice }, waitUntil() {} });
@@ -62,11 +67,21 @@ test("thread completion parses the built-in level response before sending to App
     await onIdle({ thread });
   }
 
+  language = "ru";
+  thread.title = "Проверка";
+  await onIdle({ thread });
+  const russian = JSON.parse(send.mock.calls.at(-1).arguments[1]);
+  push({ data: { json: () => russian }, waitUntil() {} });
+  const [heading, options] = showNotification.mock.calls.at(-1).arguments;
+  assert.equal(heading, "Работа в треде завершена");
+  assert.equal(options.body, thread.title);
+  assert.equal(options.data.threadId, thread.id);
+
   levels[thread.id].ancestorCap = { level: "muted", threadId: "thr_parent" };
   await onIdle({ thread });
-  assert.equal(send.mock.callCount(), 3);
+  assert.equal(send.mock.callCount(), 4);
 
   levels = null;
   await assert.rejects(onIdle({ thread }), /Invalid thread notification levels/);
-  assert.equal(send.mock.callCount(), 3);
+  assert.equal(send.mock.callCount(), 4);
 });

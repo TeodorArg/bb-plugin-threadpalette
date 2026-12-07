@@ -1,0 +1,4 @@
+/* BB sets the collapsed state on blur. Use its compact layout on wide chat panes too. */
+[data-app-composer-role="primary"] [data-follow-up-composer]:has([data-promptbox-collapsed]) {
+  --follow-up-composer-container-compact: true;
+}

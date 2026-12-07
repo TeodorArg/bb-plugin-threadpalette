@@ -1,0 +1,18 @@
+{
+  "name": "bb-plugin-threadpalette",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "author": "TeodorArg",
+  "repository": {"type": "git", "url": "https://github.com/TeodorArg/bb-plugin-threadpalette.git"},
+  "engines": {"bb": ">=0.51.0 <0.52.0"},
+  "keywords": ["bb-plugin", "sidebar", "projects", "icons", "emoji", "threads"],
+  "bb": {
+    "name": "ThreadPalette",
+    "description": "Give each project its own icon and color, browse threads by project, and keep a newest-first list in the same sidebar.",
+    "branding": {"icon": "Palette"},
+    "server": "./server.js",
+    "app": "./app.js"
+  },
+  "bbMarketplace": {"category": "themes-and-appearance", "secondaryCategories": ["thread-management"], "screenshots": ["./screenshots/appearance.png"]}
+}

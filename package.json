@@ -9,7 +9,7 @@
   "keywords": ["bb-plugin", "sidebar", "projects", "project-icons", "emoji", "threads", "cross-device"],
   "bb": {
     "name": "ThreadPalette",
-    "description": "Customize project icons and colors across devices. Browse threads by project or see them all in one newest-first sidebar list.",
+    "description": "Customize project icons and colors, keep active threads at the top of the sidebar, and receive thread notifications on iPhone.",
     "branding": {"icon": "Palette"},
     "server": "./server.js",
     "app": "./app.js"

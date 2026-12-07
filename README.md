@@ -2,7 +2,7 @@
 
 ![Requires BB 0.51.x](https://img.shields.io/badge/BB-0.51.x-5745A0) ![Project settings sync across devices](https://img.shields.io/badge/project_settings-synced-167D72)
 
-Give each project its own icon or emoji in the BB sidebar. Group related projects under one parent and collapse **General Threads** to keep the child projects in view. **All threads** lists conversations across projects, newest first.
+Give each project its own icon or emoji in the BB sidebar. Group related projects under one parent and collapse **General Threads** to keep the child projects in view. Projects with active threads open automatically and move to the top of their group.
 
 <img src="screenshots/sidebar.png" alt="Orbit Studio expanded in the sidebar, with General Threads below its two child projects" width="520">
 
@@ -28,10 +28,13 @@ bb settings ui set sidebar.threadListProvider threadpalette/projects
 | --- | --- |
 | Project name, icon, or chevron | Expands or collapses that project's threads. |
 | **General Threads** | Expands or collapses the parent project's conversations. Child projects stay in place. |
+| **All threads** | Shows or hides the combined list across projects. |
 | Pencil | Opens **Project appearance** for that project. |
 | Plus | Opens the composer for a new thread in that project. |
 
-Both lists highlight unread conversations, omit hidden and archived threads, and sort threads by creation time. **All threads** also shows the project name beside each conversation.
+Active threads appear first in each project and in **All threads**. Within the active and remaining groups, newer threads appear first. Both lists highlight unread conversations and omit hidden and archived threads. **All threads** shows the project name beside each conversation.
+
+When a child project has an active thread, its parent also opens by default. Click a project to override automatic expansion until you reopen BB or reload the sidebar.
 
 ## Group related projects
 

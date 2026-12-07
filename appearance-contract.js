@@ -18,6 +18,7 @@ const fields = {
   iconColor: isColor,
   nameColor: isColor,
   bold: value => typeof value === "boolean",
+  generalThreadsPosition: value => value === "above" || value === "below",
 };
 
 function isAppearance(value) {

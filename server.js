@@ -1,6 +1,13 @@
 import { appearanceContract } from "./appearance-contract.js";
 
 export default function register(bb) {
+  bb.settings.define({
+    parentProject: { type: "project", label: "Parent project" },
+    childProjects: {
+      type: "string", label: "Child project IDs", default: "",
+      description: "Enter project IDs in sidebar order, separated by commas or spaces.",
+    },
+  });
   const db = bb.storage.database();
   bb.storage.migrate(db, [
     "CREATE TABLE project_appearance (project_id TEXT PRIMARY KEY, settings TEXT NOT NULL)",

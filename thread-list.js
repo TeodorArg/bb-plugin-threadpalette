@@ -25,7 +25,7 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
   const active = thread.id === activeThreadId;
 
   function menuTrigger(props) {
-    return h("button", { ...props, type: "button", className: "threadpalette-thread-menu", "aria-label": text("Thread actions", "Действия с тредом") }, "⋯");
+    return h("button", { ...props, type: "button", className: [props.className, "threadpalette-thread-menu"].filter(Boolean).join(" "), "aria-label": text("Thread actions", "Действия с тредом") }, "⋯");
   }
 
   return h(ThreadContextMenu, { thread },

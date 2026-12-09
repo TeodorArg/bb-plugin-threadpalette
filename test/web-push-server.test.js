@@ -12,7 +12,7 @@ test("thread completion parses the built-in level response before sending to App
   t.after(() => db.close());
   for (const sql of webPushMigrations) db.exec(sql);
 
-  const thread = { id: "thr_example", title: "Example", visibility: "visible" };
+  const thread = { id: "thr_example", projectId: "proj_example", title: "Example", visibility: "visible" };
   let onIdle;
   let handlers;
   let levels = { [thread.id]: { own: "inherit", ancestorCap: null } };
@@ -43,7 +43,9 @@ test("thread completion parses the built-in level response before sending to App
   const send = t.mock.method(webPush, "sendNotification", async () => ({ statusCode: 201 }));
   await onIdle({ thread });
   assert.equal(send.mock.callCount(), 1);
-  assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), { title: thread.title, threadId: thread.id, heading: "Turn finished" });
+  assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), {
+    title: thread.title, threadId: thread.id, projectId: thread.projectId, heading: "Turn finished",
+  });
 
   let push;
   let click;
@@ -58,9 +60,13 @@ test("thread completion parses the built-in level response before sending to App
       if (type === "notificationclick") click = handler;
     },
   } });
-  // Queued messages from the previous server do not have a heading.
-  push({ data: { json: () => ({ title: thread.title, threadId: thread.id }) }, waitUntil() {} });
-  assert.equal(showNotification.mock.calls.at(-1).arguments[0], "Turn finished");
+  // Queued messages can lack a project ID or heading. Personal threads use the same route.
+  for (const projectId of [undefined, "proj_personal", "../../unrelated"]) {
+    push({ data: { json: () => ({ title: thread.title, threadId: thread.id, projectId }) }, waitUntil() {} });
+    const [heading, options] = showNotification.mock.calls.at(-1).arguments;
+    assert.equal(heading, "Turn finished");
+    assert.equal(options.navigate, "https://bb.example/threads/thr_example");
+  }
   for (const name of [thread.title, "First task", thread.id]) {
     const notice = JSON.parse(send.mock.calls.at(-1).arguments[1]);
     push({ data: { json: () => notice }, waitUntil() {} });
@@ -68,7 +74,7 @@ test("thread completion parses the built-in level response before sending to App
     assert.equal(heading, "Turn finished");
     assert.equal(options.body, name);
     assert.equal(options.data.threadId, thread.id);
-    assert.equal(options.navigate, "https://bb.example/threads/thr_example");
+    assert.equal(options.navigate, "https://bb.example/projects/proj_example/threads/thr_example");
     if (name === thread.id) break;
     thread.titleFallback = thread.title ? "First task" : null;
     thread.title = null;

@@ -81,6 +81,7 @@ export function registerWebPush(bb, db, settings) {
     const payload = JSON.stringify({
       title: (thread.title?.trim() || thread.titleFallback?.trim() || thread.id).slice(0, 100),
       threadId: thread.id,
+      projectId: thread.projectId,
       heading: language === "ru" ? "Работа в треде завершена" : "Turn finished",
     });
     const vapidDetails = { ...getKeys(), subject: "https://github.com/TeodorArg/bb-plugin-threadpalette" };

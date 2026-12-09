@@ -46,10 +46,17 @@ test("thread completion parses the built-in level response before sending to App
   assert.deepEqual(JSON.parse(send.mock.calls[0].arguments[1]), { title: thread.title, threadId: thread.id, heading: "Turn finished" });
 
   let push;
+  let click;
   const showNotification = t.mock.fn();
-  runInNewContext(workerScript, { self: {
+  const openWindow = t.mock.fn(async () => {});
+  runInNewContext(workerScript, { URL, self: {
+    location: { origin: "https://bb.example" },
     registration: { showNotification },
-    addEventListener(type, handler) { if (type === "push") push = handler; },
+    clients: { openWindow },
+    addEventListener(type, handler) {
+      if (type === "push") push = handler;
+      if (type === "notificationclick") click = handler;
+    },
   } });
   // Queued messages from the previous server do not have a heading.
   push({ data: { json: () => ({ title: thread.title, threadId: thread.id }) }, waitUntil() {} });
@@ -61,6 +68,7 @@ test("thread completion parses the built-in level response before sending to App
     assert.equal(heading, "Turn finished");
     assert.equal(options.body, name);
     assert.equal(options.data.threadId, thread.id);
+    assert.equal(options.navigate, "https://bb.example/threads/thr_example");
     if (name === thread.id) break;
     thread.titleFallback = thread.title ? "First task" : null;
     thread.title = null;
@@ -76,6 +84,14 @@ test("thread completion parses the built-in level response before sending to App
   assert.equal(heading, "Работа в треде завершена");
   assert.equal(options.body, thread.title);
   assert.equal(options.data.threadId, thread.id);
+
+  // Older versions still dispatch the click event.
+  click({ notification: { close() {}, data: options.data }, waitUntil() {} });
+  const unsafeId = "https://elsewhere.example";
+  push({ data: { json: () => ({ threadId: unsafeId }) }, waitUntil() {} });
+  assert.equal(showNotification.mock.calls.at(-1).arguments[1].navigate, undefined);
+  click({ notification: { close() {}, data: { threadId: unsafeId } }, waitUntil() {} });
+  assert.deepEqual(openWindow.mock.calls.map(call => call.arguments[0]), [options.navigate]);
 
   levels[thread.id].ancestorCap = { level: "muted", threadId: "thr_parent" };
   await onIdle({ thread });

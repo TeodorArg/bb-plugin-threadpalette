@@ -13,6 +13,10 @@ export default function register(bb) {
       type: "string", label: "Child project IDs / ID подпроектов", default: "",
       description: "Enter IDs in sidebar order, separated by commas or spaces. Укажите ID в нужном порядке через запятую или пробел.",
     },
+    showThreadDetails: {
+      type: "boolean", default: false,
+      label: "Show provider and branch below thread titles / Показывать провайдера и ветку под названием треда",
+    },
   });
   const db = bb.storage.database();
   bb.storage.migrate(db, [

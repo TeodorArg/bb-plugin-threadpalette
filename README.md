@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and puts running threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.5.3
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.5.4
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -23,6 +23,8 @@ bb settings ui set sidebar.threadListProvider threadpalette/projects
 ### Choose a language
 
 In **Settings > Plugins > ThreadPalette**, find **Language / Язык** under **Configuration** and choose **English** (default) or **Русский**. This setting applies across devices connected to the same BB server. It changes ThreadPalette's sidebar, appearance editor and iPhone notification controls. BB menus, project names and thread titles keep their own language.
+
+In the same **Configuration** section, enable **Show provider and branch below thread titles / Показывать провайдера и ветку под названием треда** to show the thread's provider and branch below its title. It is off by default. When enabled, missing provider or branch values are omitted, so no empty detail line appears.
 
 ## Sidebar
 
@@ -36,6 +38,8 @@ A project with a running thread moves to the top of its group and opens automati
 | Plus beside a project | Opens the composer for a new thread in that project. |
 
 In both the project list and **All threads**, running threads come first. Within each group, ThreadPalette sorts by creation time, newest first. Unread threads are highlighted. Hidden and archived threads are omitted.
+
+When the provider and branch setting is enabled, each thread row can show `providerId` and the environment branch name below the title. Long details are truncated to fit the sidebar.
 
 ### Group related projects
 
@@ -87,7 +91,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone --branch v0.5.3 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.5.4 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

@@ -17,12 +17,13 @@ import { useText } from "./language.js";
 import { useAppearances } from "./appearance-store.js";
 import { createElement as h, useState } from "react";
 
-function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, onNavigate }) {
+function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, onNavigate, showDetails }) {
   const { hasUnsubmittedDraft } = useSidebarThreadDraft(thread.id);
   const rowStatus = useSidebarThreadRowStatus(thread.id);
   const status = resolveStatus({ thread, hiddenThreads: [], hasUnsubmittedDraft, rowStatus });
   const { splitProps } = useThreadSplit(thread.id);
   const active = thread.id === activeThreadId;
+  const details = showDetails && [thread.providerId, thread.environment?.branchName].filter(Boolean).join(" · ");
 
   function menuTrigger(props) {
     return h("button", { ...props, type: "button", className: [props.className, "threadpalette-thread-menu"].filter(Boolean).join(" "), "aria-label": text("Thread actions", "Действия с тредом") }, "⋯");
@@ -41,7 +42,9 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
         onClick: onNavigate,
       },
       h(StatusGlyph, { indicator: status.indicator, rowStatus: status.rowStatus }),
-      h("span", { className: "threadpalette-thread-title" }, h(ThreadTitle, { threadId: thread.id })),
+      h("span", { className: "threadpalette-thread-label" },
+        h("span", { className: "threadpalette-thread-title" }, h(ThreadTitle, { threadId: thread.id })),
+        details && h("small", { className: "threadpalette-thread-details", title: details }, details)),
       projectName && h("small", { className: "threadpalette-thread-project" }, projectName)),
       h(ThreadMenu, { thread, trigger: menuTrigger })));
 }
@@ -127,7 +130,7 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
     if (open && own.length) {
       const rows = (!grouped || generalOpen) && own.map(thread => {
         treeThreadIds.add(thread.id);
-        return h(ThreadRow, { key: thread.id, text, thread, activeThreadId, onNavigate, shortcutTarget: true });
+        return h(ThreadRow, { key: thread.id, text, thread, activeThreadId, onNavigate, shortcutTarget: true, showDetails: settings?.showThreadDetails });
       });
       ownRows = grouped ? h("div", { key: "general" },
         h("button", {
@@ -164,7 +167,7 @@ export default function ThreadList({ activeThreadId, onNavigate }) {
           onClick: () => setAllThreadsOpen(open => !open),
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), text("All threads", "Все треды"))),
       allThreadsOpen && visibleThreads.map(thread => h(ThreadRow, {
-        key: thread.id, text, thread, activeThreadId, onNavigate,
+        key: thread.id, text, thread, activeThreadId, onNavigate, showDetails: settings?.showThreadDetails,
         shortcutTarget: !treeThreadIds.has(thread.id),
         projectName: projectsById.get(thread.projectId)?.name ?? text("No project", "Без проекта"),
       })),

@@ -35,13 +35,15 @@
 
 .threadpalette-general-toggle { width: 100%; border-radius: 6px; }
 
-.threadpalette-project-name, .threadpalette-thread-title, .threadpalette-thread-project {
+.threadpalette-project-name, .threadpalette-thread-title, .threadpalette-thread-project, .threadpalette-thread-details {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.threadpalette-thread-title { flex: 1; }
+.threadpalette-thread-label { flex: 1; min-width: 0; }
+.threadpalette-thread-title, .threadpalette-thread-details { display: block; }
+.threadpalette-thread-details { font-size: 11px; line-height: 15px; color: var(--muted-foreground); }
 
 .threadpalette-thread-project {
   max-width: 40%;

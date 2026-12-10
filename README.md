@@ -37,7 +37,7 @@ A project with a running thread moves to the top of its group and opens automati
 | Pencil beside a project | Opens **Project appearance**. |
 | Plus beside a project | Opens the composer for a new thread in that project. |
 
-**All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. In a longer list, select **Show more** to see all the remaining threads in that list. Collapse and reopen the list or a project that contains it to return to the first 10.
+**All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. In a longer list, select the outlined **Show more...** button below the last visible thread to see the rest. Collapse and reopen the list or a project that contains it to return to the first 10.
 
 BB builds that support paged plugin sidebars send the first 10 threads for each open list. **Show more** requests the rest of that list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
 

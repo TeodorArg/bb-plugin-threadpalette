@@ -33,8 +33,17 @@
 
 .threadpalette-project-toggle, .threadpalette-thread-menu { cursor: pointer; }
 
-.threadpalette-general-toggle, .threadpalette-show-more { width: 100%; border-radius: 6px; }
-.threadpalette-show-more { color: var(--muted-foreground); }
+.threadpalette-general-toggle { width: 100%; border-radius: 6px; }
+
+.threadpalette-show-more {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-block-start: 8px;
+  padding-inline: 10px;
+  color: var(--sidebar-foreground);
+}
+
+.threadpalette-show-more[aria-disabled="true"] { cursor: wait; color: var(--muted-foreground); }
 
 .threadpalette-archive {
   width: 100%;
@@ -42,7 +51,7 @@
   margin-top: 12px;
 }
 
-.threadpalette-archive, .threadpalette-archive-dialog button {
+.threadpalette-show-more, .threadpalette-archive, .threadpalette-archive-dialog button {
   border: 1px solid var(--sidebar-border, ButtonBorder);
   border-radius: 6px;
   background: var(--sidebar, Canvas);
@@ -89,8 +98,16 @@
 
 .threadpalette-project-contents {
   margin-inline-start: 10px;
+}
+
+.threadpalette-project-tree, .threadpalette-project-contents > .threadpalette-thread-rows {
   padding-inline-start: 3px;
   border-inline-start: 1px solid var(--sidebar-border);
+}
+
+.threadpalette-project-contents > .threadpalette-show-more {
+  margin-inline-start: 4px;
+  max-inline-size: calc(100% - 4px);
 }
 
 .threadpalette-project-icon {

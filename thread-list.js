@@ -162,8 +162,8 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
       }
       focusAfterExpansion.current = null;
     }
-    return h(Fragment, null, shown.map((thread, index) =>
-      renderRow(thread, expanded && index === focusIndex ? focusRow : undefined)),
+    return h(Fragment, null, shown.length > 0 && h("div", { className: "threadpalette-thread-rows" },
+      shown.map((thread, index) => renderRow(thread, expanded && index === focusIndex ? focusRow : undefined))),
       expanded && page && h(LoadRemainingPages, { page, threads }),
       needButton && h("button", {
         type: "button", className: "threadpalette-project-toggle threadpalette-show-more",
@@ -176,7 +176,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
         },
       }, pageFailed
         ? text("Retry loading threads", "Повторить загрузку тредов")
-        : loadingMore ? text("Loading…", "Загрузка…") : text("Show more", "Показать ещё")));
+        : loadingMore ? text("Loading…", "Загрузка…") : text("Show more...", "Показать ещё...")));
   }
 
   function emptyRows(status) {
@@ -216,7 +216,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
         project, open, toggle: () => toggleProject(project.id, open),
         newThread: () => { navigate.toCompose({ projectId: project.id, focusPrompt: true }); onNavigate(); },
       }),
-      open && h("div", { className: "threadpalette-project-contents" },
+      open && h("div", { className: grouped ? "threadpalette-project-contents threadpalette-project-tree" : "threadpalette-project-contents" },
         paged && rowsOpen && h(ProjectThreadPage, { projectId: project.id, report: reportProjectPage }),
         !below && ownRows,
         children,

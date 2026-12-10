@@ -23,5 +23,9 @@ function UnreadRows() {
 }
 
 export function registerUnread(app) {
-  app.slots.experimental_appOverlay({ id: "unread-rows", component: UnreadRows });
+  app.slots.experimental_appOverlay({
+    id: "unread-rows",
+    component: ({ experimental_skipLegacySidebarThreads }) =>
+      experimental_skipLegacySidebarThreads ? null : createElement(UnreadRows),
+  });
 }

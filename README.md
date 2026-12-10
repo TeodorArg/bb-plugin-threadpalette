@@ -39,6 +39,10 @@ A project with a running thread moves to the top of its group and opens automati
 
 **All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. In a longer list, select **Show more** to see all the remaining threads in that list. Collapse and reopen the list or a project that contains it to return to the first 10.
 
+BB builds that support paged plugin sidebars send the first 10 threads for each open list. **Show more** requests the rest of that list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
+
+Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than seven days ago. ThreadPalette skips pinned threads, threads with work in progress, and thread trees. Confirm to archive the eligible threads. BB offers **Undo** after archiving.
+
 In both the project list and **All threads**, running threads come first. Within each group, ThreadPalette sorts by creation time, newest first. Unread threads are highlighted. Hidden and archived threads are omitted.
 
 When the provider and branch setting is enabled, each thread row can show `providerId` and the environment branch name below the title. Long details are truncated to fit the sidebar.

@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and puts running threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.5.4
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.6.0
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -36,6 +36,8 @@ A project with a running thread moves to the top of its group and opens automati
 | **General Threads** | Shows or hides a parent project's own conversations. Its child projects stay in view. |
 | Pencil beside a project | Opens **Project appearance**. |
 | Plus beside a project | Opens the composer for a new thread in that project. |
+
+**All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. In a longer list, select **Show more** to see all the remaining threads in that list. Collapse and reopen the list or a project that contains it to return to the first 10.
 
 In both the project list and **All threads**, running threads come first. Within each group, ThreadPalette sorts by creation time, newest first. Unread threads are highlighted. Hidden and archived threads are omitted.
 
@@ -91,7 +93,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone --branch v0.5.4 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.6.0 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

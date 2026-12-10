@@ -33,7 +33,43 @@
 
 .threadpalette-project-toggle, .threadpalette-thread-menu { cursor: pointer; }
 
-.threadpalette-general-toggle { width: 100%; border-radius: 6px; }
+.threadpalette-general-toggle, .threadpalette-show-more { width: 100%; border-radius: 6px; }
+.threadpalette-show-more { color: var(--muted-foreground); }
+
+.threadpalette-archive {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.threadpalette-archive, .threadpalette-archive-dialog button {
+  border: 1px solid var(--sidebar-border, ButtonBorder);
+  border-radius: 6px;
+  background: var(--sidebar, Canvas);
+  cursor: pointer;
+}
+
+.threadpalette-archive svg { width: 16px; height: 16px; flex: none; }
+.threadpalette-archive[aria-disabled="true"] { cursor: wait; color: var(--muted-foreground); }
+.threadpalette-archive:hover, .threadpalette-archive-dialog button:hover { background: var(--sidebar-accent); }
+
+.threadpalette-archive-dialog {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--sidebar-border, ButtonBorder);
+  border-radius: 12px;
+  background: var(--sidebar, Canvas);
+  color: var(--sidebar-foreground, CanvasText);
+  line-height: 1.5;
+}
+
+.threadpalette-archive-dialog::backdrop { background: rgb(0 0 0 / .52); }
+.threadpalette-archive-dialog h2 { font-weight: 650; font-size: 16px; margin-bottom: 8px; }
+.threadpalette-archive-dialog p { margin: 0 0 12px; }
+.threadpalette-archive-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.threadpalette-archive-dialog button { min-height: 44px; padding: 4px 12px; }
 
 .threadpalette-project-name, .threadpalette-thread-title, .threadpalette-thread-project, .threadpalette-thread-details {
   overflow: hidden;
@@ -67,7 +103,7 @@
 
 .threadpalette-project-icon svg { width: 100%; height: 100%; }
 
-.threadpalette-project-heading:hover, .threadpalette-general-toggle:hover, .threadpalette-thread-row:hover, .threadpalette-thread-row[data-threadpalette-active="true"] {
+.threadpalette-project-heading:hover, .threadpalette-general-toggle:hover, .threadpalette-show-more:hover, .threadpalette-thread-row:hover, .threadpalette-thread-row[data-threadpalette-active="true"] {
   background-color: var(--sidebar-accent);
 }
 

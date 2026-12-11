@@ -2,7 +2,7 @@
 
 ThreadPalette groups related projects in the BB sidebar and puts running threads first. Give each project an icon or emoji. You can also get an iPhone alert when a turn finishes. The plugin interface is available in English and Russian.
 
-**Requires BB 0.51.x.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
+**Requires BB >=0.51.0.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
 <img src="screenshots/sidebar.png" alt="A running thread under Atlas Mobile and two threads under General Threads, each group marked by a vertical guide" width="500">
 

@@ -5,7 +5,7 @@
   "type": "module",
   "author": "TeodorArg",
   "repository": {"type": "git", "url": "https://github.com/TeodorArg/bb-plugin-threadpalette.git"},
-  "engines": {"bb": ">=0.51.0 <0.52.0"},
+  "engines": {"bb": ">=0.51.0"},
   "keywords": ["bb-plugin", "sidebar", "projects", "project-icons", "emoji", "threads", "cross-device"],
   "bb": {
     "name": "ThreadPalette",

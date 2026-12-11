@@ -1,6 +1,6 @@
 # ThreadPalette
 
-ThreadPalette groups related projects in the BB sidebar and keeps pinned threads at the top of All threads. Give each project an icon or emoji. You can also get an iPhone alert when a turn finishes. The plugin interface is available in English and Russian.
+ThreadPalette groups related projects in the BB sidebar and keeps pinned threads first in each list. Give each project an icon or emoji. You can also get an iPhone alert when a turn finishes. The plugin interface is available in English and Russian.
 
 **Requires BB >=0.51.0.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and keeps pinned threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.1
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.2
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -37,15 +37,15 @@ A project with a running thread moves to the top of its group and opens automati
 | Pencil beside a project | Opens **Project appearance**. |
 | Plus beside a project | Opens the composer for a new thread in that project. |
 
-Pin a thread from its actions menu to place it under **Pinned threads** at the top of **All threads**. Pinned titles are bold yellow in light and dark themes and have a pin icon, including in project lists. Unpinning removes the pin styling and returns the thread to its usual position. **All threads** uses the same indentation and guide lines as the project tree.
+Pin a thread from its actions menu to place it under **Pinned threads** at the top of each list it belongs to: **All threads**, a standalone project, a grouped child project, or the parent's **General Threads**. Each **Pinned threads** group starts expanded and can be collapsed independently. Pinned titles are yellow with a pin icon in light and dark themes. They keep normal font weight, even when unread. Unpinning removes the pin styling and returns the thread to its usual position. **All threads** uses the same indentation and guide lines as the project tree.
 
-**All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. In a longer list, select the outlined **Show more...** button below the last visible thread to see the rest. Collapse and reopen the list or a project that contains it to return to the first 10.
+**All threads**, **General Threads**, and each project (including grouped child projects) show up to 10 threads at first. Pinned and unpinned threads share this limit. Collapsing **Pinned threads** hides its rows and shows up to 10 already loaded unpinned threads instead. In a longer list, select the outlined **Show more...** button below the last visible thread to see the rest. Collapse and reopen the list or a project that contains it to return to the first 10.
 
-BB builds that support paged plugin sidebars send a first page of up to 10 threads for each open list. **All threads** also requests pinned thread trees and up to one ordinary thread tree, so pins can appear even when they are outside that page. Only pinned rows from this extra response are added to the list. **Show more** requests the rest of the list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
+BB builds that support paged plugin sidebars send a first page of up to 10 threads for each open list. A separate request supplies pinned thread trees and up to one ordinary thread tree, so pins can appear even when they are outside that page. Only pinned rows from this extra response are added to their corresponding lists. This request remains active for open project lists when **All threads** is closed. **Show more** requests the rest of the list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
 
 Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than seven days ago. ThreadPalette skips pinned threads, threads with work in progress, and thread trees. Confirm to archive the eligible threads. BB offers **Undo** after archiving.
 
-Project lists show running threads first and sort both running and other threads newest first. In **All threads**, pinned threads precede unpinned threads; each part keeps its usual order. Pinned and unpinned threads share the initial 10-thread limit. Unread threads are highlighted. Hidden and archived threads are omitted.
+In each list, pinned threads precede unpinned threads; each part keeps its existing thread order. Unread threads are highlighted. Hidden and archived threads are omitted.
 
 When the provider and branch setting is enabled, each thread row can show `providerId` and the environment branch name below the title. Long details are truncated to fit the sidebar.
 
@@ -99,7 +99,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone --branch v0.7.1 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.7.2 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

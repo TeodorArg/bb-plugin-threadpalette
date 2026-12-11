@@ -89,11 +89,6 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
     experimental_page: allThreadsPage,
     experimental_activeProjectIds: activeProjectIds,
   } = useSidebarThreads(paged ? flatPageOptions(allThreadsOpen) : undefined);
-  const { threads: pinnedThreads, status: pinnedStatus } = useSidebarThreads({
-    experimental_paginateActive: true,
-    experimental_enabled: Boolean(paged && allThreadsOpen),
-    limit: 1,
-  });
   const { values: settings } = useSettings();
   const navigate = useBbNavigate();
   const appearances = useAppearances(projects);
@@ -101,6 +96,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
   const [projectOverrides, setProjectOverrides] = useState(() => new Map());
   const [collapsedGeneral, setCollapsedGeneral] = useState(null);
   const [expandedGroups, setExpandedGroups] = useState(() => new Set());
+  const [collapsedPinnedGroups, setCollapsedPinnedGroups] = useState(() => new Set());
   const [projectPages, setProjectPages] = useState(() => new Map());
   const reportProjectPage = useCallback((projectId, page) => {
     setProjectPages(current => {
@@ -142,6 +138,28 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
 
   if (parent && [...childIds].some(id => activeProjects.has(id))) activeProjects.add(parent.id);
 
+  const projectPinsNeeded = visibleProjects.some(project => {
+    if (!(projectOverrides.get(project.id) ?? activeProjects.has(project.id))) return false;
+    if (project.id !== parent?.id || !childIds.size || collapsedGeneral !== project.id) return true;
+    return [...childIds].some(id => projectOverrides.get(id) ?? activeProjects.has(id));
+  });
+  const { threads: pinnedThreads, status: pinnedStatus } = useSidebarThreads({
+    experimental_paginateActive: true,
+    experimental_enabled: Boolean(paged && (allThreadsOpen || projectPinsNeeded)),
+    limit: 1,
+  });
+
+  function withPinnedThreads(threads, projectId) {
+    const byId = new Map(threads.map(thread => [thread.id, thread]));
+    if (paged) {
+      for (const thread of pinnedThreads) {
+        if (thread.isPinned && !thread.isHidden && !thread.isArchived
+          && (projectId === undefined || thread.projectId === projectId)) byId.set(thread.id, thread);
+      }
+    }
+    return [...byId.values()].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+  }
+
   function activeProjectsFirst(a, b) {
     return Number(activeProjects.has(b.id)) - Number(activeProjects.has(a.id));
   }
@@ -151,13 +169,16 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
   }
 
   const openExpandedGroups = new Set();
-  function threadRows(groupId, threads, renderRow, page, groupPinned = false) {
+  function threadRows(groupId, threads, renderRow, page) {
     const expanded = expandedGroups.has(groupId);
     if (expanded) openExpandedGroups.add(groupId);
-    const shown = expanded ? threads : threads.slice(0, INITIAL_THREAD_ROWS);
+    const pinnedOpen = !collapsedPinnedGroups.has(groupId);
+    const hasPinned = threads.some(thread => thread.isPinned);
+    const visible = pinnedOpen ? threads : threads.filter(thread => !thread.isPinned);
+    const shown = expanded ? visible : visible.slice(0, INITIAL_THREAD_ROWS);
     const pageFailed = expanded && page?.isFetchNextPageError;
     const loadingMore = expanded && !pageFailed && Boolean(page?.hasNextPage || page?.isFetchingNextPage);
-    const needButton = (!expanded && (threads.length > INITIAL_THREAD_ROWS || page?.hasNextPage))
+    const needButton = (!expanded && (visible.length > INITIAL_THREAD_ROWS || page?.hasNextPage))
       || pageFailed || (loadingMore && shown.length <= INITIAL_THREAD_ROWS);
     const focusIndex = loadingMore || pageFailed ? INITIAL_THREAD_ROWS : Math.min(INITIAL_THREAD_ROWS, shown.length - 1);
     function focusRow(row) {
@@ -170,12 +191,26 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
       focusAfterExpansion.current = null;
     }
     const rows = shown.map((thread, index) => renderRow(thread, expanded && index === focusIndex ? focusRow : undefined));
-    const pinnedCount = groupPinned ? shown.filter(thread => thread.isPinned).length : 0;
-    return h(Fragment, null, shown.length > 0 && h("div", { className: "threadpalette-thread-rows" },
-      pinnedCount > 0 && h("div", { className: "threadpalette-pinned-group" },
+    const pinnedCount = shown.filter(thread => thread.isPinned).length;
+    return h(Fragment, null,
+      paged && pinnedStatus !== "ready" && h("div", {
+        className: "threadpalette-general-label", role: pinnedStatus === "error" ? "alert" : "status",
+      }, pinnedStatus === "error"
+        ? text("Couldn't load pinned threads.", "Не удалось загрузить закреплённые треды.")
+        : text("Loading pinned threads…", "Загружаем закреплённые треды…")),
+      (shown.length > 0 || hasPinned) && h("div", { className: "threadpalette-thread-rows" },
+      hasPinned && h("div", { className: "threadpalette-pinned-group" },
         h("h3", { className: "threadpalette-pinned-heading" },
-          h(Icon, { name: "Pin", "aria-hidden": true }), text("Pinned threads", "Закреплённые треды")),
-        h("div", { className: "threadpalette-project-contents" },
+          h("button", {
+            type: "button", className: "threadpalette-project-toggle threadpalette-general-toggle", "aria-expanded": pinnedOpen,
+            onClick: () => setCollapsedPinnedGroups(current => {
+              const next = new Set(current);
+              if (pinnedOpen) next.add(groupId); else next.delete(groupId);
+              return next;
+            }),
+          }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }),
+          h(Icon, { name: "Pin", "aria-hidden": true }), text("Pinned threads", "Закреплённые треды"))),
+        pinnedOpen && h("div", { className: "threadpalette-project-contents" },
           h("div", { className: "threadpalette-thread-rows" }, rows.slice(0, pinnedCount)))),
       rows.slice(pinnedCount)),
       expanded && page && h(LoadRemainingPages, { page, threads }),
@@ -204,7 +239,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
   function projectRow(project) {
     const open = projectOverrides.get(project.id) ?? activeProjects.has(project.id);
     const projectPage = projectPages.get(project.id);
-    const own = (paged ? projectPage?.threads : projectThreads.get(project.id)) ?? EMPTY_THREADS;
+    const own = withPinnedThreads((paged ? projectPage?.threads : projectThreads.get(project.id)) ?? EMPTY_THREADS, project.id);
     const ownStatus = paged ? projectPage?.status ?? "loading" : status;
     const grouped = project.id === parent?.id && childIds.size > 0;
     const appearance = appearances.values[project.id] ?? {};
@@ -215,12 +250,12 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
       return h(ThreadRow, { key: thread.id, text, thread, activeThreadId, onNavigate, shortcutTarget: true, showDetails: settings?.showThreadDetails, rowRef });
     }, projectPage?.page);
     const ownRows = grouped
-      ? open && (own.length > 0 || (paged && (!generalOpen || ownStatus !== "ready"))) && h("div", { key: "general" },
+      ? open && (own.length > 0 || (paged && (!generalOpen || ownStatus !== "ready" || pinnedStatus !== "ready"))) && h("div", { key: "general" },
         h("button", {
           type: "button", className: "threadpalette-project-toggle threadpalette-general-toggle", "aria-expanded": generalOpen,
           onClick: () => setCollapsedGeneral(generalOpen ? project.id : null),
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), text("General Threads", "Общие треды")),
-        generalOpen && h("div", { className: "threadpalette-project-contents" }, rows, paged && !own.length && emptyRows(ownStatus)))
+        generalOpen && h("div", { className: "threadpalette-project-contents" }, rows, paged && !own.length && (ownStatus !== "ready" || pinnedStatus === "ready") && emptyRows(ownStatus)))
       : rows;
     const children = open && grouped && Array.from(childIds, id => projectsById.get(id)).sort(activeProjectsFirst).map(projectRow);
     const below = grouped && appearance.generalThreadsPosition === "below";
@@ -235,22 +270,17 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
         !below && ownRows,
         children,
         below && ownRows,
-        !own.length && !grouped && (paged || ownStatus === "ready") && emptyRows(ownStatus)));
+        !own.length && !grouped && (paged || ownStatus === "ready")
+          && (!paged || ownStatus !== "ready" || pinnedStatus === "ready") && emptyRows(ownStatus)));
   }
 
   const projectRows = visibleProjects.sort(activeProjectsFirst).map(projectRow);
-  const allThreadsById = new Map(visibleThreads.map(thread => [thread.id, thread]));
-  if (paged) {
-    for (const thread of pinnedThreads) {
-      if (thread.isPinned && !thread.isHidden && !thread.isArchived) allThreadsById.set(thread.id, thread);
-    }
-  }
-  const allThreads = [...allThreadsById.values()].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+  const allThreads = withPinnedThreads(visibleThreads);
   const allRows = allThreadsOpen && threadRows(null, allThreads, (thread, rowRef) => h(ThreadRow, {
     key: thread.id, text, thread, activeThreadId, onNavigate, showDetails: settings?.showThreadDetails, rowRef,
     shortcutTarget: !treeThreadIds.has(thread.id),
     projectName: projectsById.get(thread.projectId)?.name ?? text("No project", "Без проекта"),
-  }), allThreadsPage, true);
+  }), allThreadsPage);
   // A group can close with its parent or when its last active thread finishes.
   if (openExpandedGroups.size !== expandedGroups.size) setExpandedGroups(openExpandedGroups);
 
@@ -267,12 +297,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
           onClick: () => setAllThreadsOpen(open => !open),
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), text("All threads", "Все треды"))),
       allThreadsOpen && h("div", { className: "threadpalette-project-contents" },
-        paged && pinnedStatus !== "ready" && h("div", {
-          className: "threadpalette-general-label", role: pinnedStatus === "error" ? "alert" : "status",
-        }, pinnedStatus === "error"
-          ? text("Couldn't load pinned threads.", "Не удалось загрузить закреплённые треды.")
-          : text("Loading pinned threads…", "Загружаем закреплённые треды…")),
-        allRows, !allThreads.length && emptyRows(status))),
+        allRows, !allThreads.length && (!paged || status !== "ready" || pinnedStatus === "ready") && emptyRows(status))),
     h(ArchiveButton, { text }),
     editing && h(AppearanceEditor, {
       project: editing, initial: appearances.values[editingId],

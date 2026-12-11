@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and keeps pinned threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.0
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.1
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -99,7 +99,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone --branch v0.7.0 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.7.1 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

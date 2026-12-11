@@ -2,7 +2,10 @@
   padding: 4px 8px 16px;
   font-size: 13px;
   color: var(--sidebar-foreground);
+  --threadpalette-pin-color: #856000;
 }
+
+.dark .threadpalette-thread-list { --threadpalette-pin-color: #facc15; }
 
 .threadpalette-section-title, .threadpalette-general-label {
   color: var(--muted-foreground);
@@ -128,6 +131,24 @@
   background-image: linear-gradient(to right, var(--timeline-accent) 3px, color-mix(in srgb, var(--timeline-accent) 13%, transparent) 3px);
 }
 .threadpalette-thread-row[data-threadpalette-unread="true"] .threadpalette-thread-title { font-weight: 650; }
+
+.threadpalette-pinned-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 6px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--threadpalette-pin-color);
+}
+
+.threadpalette-pin-marker { display: inline-flex; flex: none; color: var(--threadpalette-pin-color); }
+.threadpalette-pin-marker svg, .threadpalette-pinned-heading svg { width: 14px; height: 14px; flex: none; }
+.threadpalette-thread-row[data-threadpalette-pinned="true"] .threadpalette-thread-title {
+  color: var(--threadpalette-pin-color);
+  font-weight: 700;
+}
 
 .threadpalette-thread-menu {
   flex: none;

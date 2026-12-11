@@ -34,7 +34,7 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
   }
 
   return h(ThreadContextMenu, { thread },
-    h("div", { ref: rowRef, className: "threadpalette-thread-row", "data-threadpalette-unread": thread.isUnread && !active, "data-threadpalette-active": active },
+    h("div", { ref: rowRef, className: "threadpalette-thread-row", "data-threadpalette-unread": thread.isUnread && !active, "data-threadpalette-active": active, "data-threadpalette-pinned": thread.isPinned },
       h("a", {
         ...splitProps,
         href: thread.href,
@@ -49,6 +49,8 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
       h("span", { className: "threadpalette-thread-label" },
         h("span", { className: "threadpalette-thread-title" }, h(ThreadTitle, { threadId: thread.id })),
         details && h("small", { className: "threadpalette-thread-details", title: details }, details)),
+      thread.isPinned && h("span", { className: "threadpalette-pin-marker", role: "img", "aria-label": text("Pinned thread", "Закреплённый тред"), title: text("Pinned thread", "Закреплённый тред") },
+        h(Icon, { name: "Pin", "aria-hidden": true })),
       projectName && h("small", { className: "threadpalette-thread-project" }, projectName)),
       h(ThreadMenu, { thread, trigger: menuTrigger })));
 }
@@ -87,6 +89,11 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
     experimental_page: allThreadsPage,
     experimental_activeProjectIds: activeProjectIds,
   } = useSidebarThreads(paged ? flatPageOptions(allThreadsOpen) : undefined);
+  const { threads: pinnedThreads, status: pinnedStatus } = useSidebarThreads({
+    experimental_paginateActive: true,
+    experimental_enabled: Boolean(paged && allThreadsOpen),
+    limit: 1,
+  });
   const { values: settings } = useSettings();
   const navigate = useBbNavigate();
   const appearances = useAppearances(projects);
@@ -144,7 +151,7 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
   }
 
   const openExpandedGroups = new Set();
-  function threadRows(groupId, threads, renderRow, page) {
+  function threadRows(groupId, threads, renderRow, page, groupPinned = false) {
     const expanded = expandedGroups.has(groupId);
     if (expanded) openExpandedGroups.add(groupId);
     const shown = expanded ? threads : threads.slice(0, INITIAL_THREAD_ROWS);
@@ -162,8 +169,15 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
       }
       focusAfterExpansion.current = null;
     }
+    const rows = shown.map((thread, index) => renderRow(thread, expanded && index === focusIndex ? focusRow : undefined));
+    const pinnedCount = groupPinned ? shown.filter(thread => thread.isPinned).length : 0;
     return h(Fragment, null, shown.length > 0 && h("div", { className: "threadpalette-thread-rows" },
-      shown.map((thread, index) => renderRow(thread, expanded && index === focusIndex ? focusRow : undefined))),
+      pinnedCount > 0 && h("div", { className: "threadpalette-pinned-group" },
+        h("h3", { className: "threadpalette-pinned-heading" },
+          h(Icon, { name: "Pin", "aria-hidden": true }), text("Pinned threads", "Закреплённые треды")),
+        h("div", { className: "threadpalette-project-contents" },
+          h("div", { className: "threadpalette-thread-rows" }, rows.slice(0, pinnedCount)))),
+      rows.slice(pinnedCount)),
       expanded && page && h(LoadRemainingPages, { page, threads }),
       needButton && h("button", {
         type: "button", className: "threadpalette-project-toggle threadpalette-show-more",
@@ -225,11 +239,18 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
   }
 
   const projectRows = visibleProjects.sort(activeProjectsFirst).map(projectRow);
-  const allRows = allThreadsOpen && threadRows(null, visibleThreads, (thread, rowRef) => h(ThreadRow, {
+  const allThreadsById = new Map(visibleThreads.map(thread => [thread.id, thread]));
+  if (paged) {
+    for (const thread of pinnedThreads) {
+      if (thread.isPinned && !thread.isHidden && !thread.isArchived) allThreadsById.set(thread.id, thread);
+    }
+  }
+  const allThreads = [...allThreadsById.values()].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+  const allRows = allThreadsOpen && threadRows(null, allThreads, (thread, rowRef) => h(ThreadRow, {
     key: thread.id, text, thread, activeThreadId, onNavigate, showDetails: settings?.showThreadDetails, rowRef,
     shortcutTarget: !treeThreadIds.has(thread.id),
     projectName: projectsById.get(thread.projectId)?.name ?? text("No project", "Без проекта"),
-  }), allThreadsPage);
+  }), allThreadsPage, true);
   // A group can close with its parent or when its last active thread finishes.
   if (openExpandedGroups.size !== expandedGroups.size) setExpandedGroups(openExpandedGroups);
 
@@ -245,8 +266,13 @@ export default function ThreadList({ activeThreadId, onNavigate, experimental_pa
           type: "button", className: "threadpalette-project-toggle", "aria-expanded": allThreadsOpen,
           onClick: () => setAllThreadsOpen(open => !open),
         }, h(Icon, { name: "ChevronRight", className: "threadpalette-chevron", "aria-hidden": true }), text("All threads", "Все треды"))),
-      allRows,
-      allThreadsOpen && !visibleThreads.length && emptyRows(status)),
+      allThreadsOpen && h("div", { className: "threadpalette-project-contents" },
+        paged && pinnedStatus !== "ready" && h("div", {
+          className: "threadpalette-general-label", role: pinnedStatus === "error" ? "alert" : "status",
+        }, pinnedStatus === "error"
+          ? text("Couldn't load pinned threads.", "Не удалось загрузить закреплённые треды.")
+          : text("Loading pinned threads…", "Загружаем закреплённые треды…")),
+        allRows, !allThreads.length && emptyRows(status))),
     h(ArchiveButton, { text }),
     editing && h(AppearanceEditor, {
       project: editing, initial: appearances.values[editingId],

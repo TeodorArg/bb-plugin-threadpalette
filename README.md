@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and keeps pinned threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.2
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.3
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -43,7 +43,7 @@ Pin a thread from its actions menu to place it under **Pinned threads** at the t
 
 BB builds that support paged plugin sidebars send a first page of up to 10 threads for each open list. A separate request supplies pinned thread trees and up to one ordinary thread tree, so pins can appear even when they are outside that page. Only pinned rows from this extra response are added to their corresponding lists. This request remains active for open project lists when **All threads** is closed. **Show more** requests the rest of the list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
 
-Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than three days (72 hours) ago. ThreadPalette checks eligibility before showing the count and again when you confirm. Each check skips pinned threads, thread trees, threads reporting work in progress, and threads with their own open terminal sessions. BB offers **Undo** after archiving.
+Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than three days (72 hours) ago. ThreadPalette checks eligibility before showing the count and again when you confirm. Each check skips pinned threads, thread trees, threads reporting work in progress, and threads with their own open terminal sessions. If the selection shrinks, review the new count and confirm again. These checks do not prevent new work from starting before BB processes the archive request. BB offers **Undo** after archiving.
 
 The age cutoff does not establish that a task is finished. Archiving keeps the conversation available in BB; it does not automatically copy its contents to a task board or specification.
 
@@ -101,7 +101,7 @@ ThreadPalette sends the thread title and a completion notice to each subscribed 
 ## Build from source
 
 ```sh
-git clone --branch v0.7.2 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.7.3 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

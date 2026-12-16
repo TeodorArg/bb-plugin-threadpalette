@@ -43,7 +43,9 @@ Pin a thread from its actions menu to place it under **Pinned threads** at the t
 
 BB builds that support paged plugin sidebars send a first page of up to 10 threads for each open list. A separate request supplies pinned thread trees and up to one ordinary thread tree, so pins can appear even when they are outside that page. Only pinned rows from this extra response are added to their corresponding lists. This request remains active for open project lists when **All threads** is closed. **Show more** requests the rest of the list. On BB 0.51, BB sends the full list when the sidebar loads and ThreadPalette limits the rows shown.
 
-Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than seven days ago. ThreadPalette skips pinned threads, threads with work in progress, and thread trees. Confirm to archive the eligible threads. BB offers **Undo** after archiving.
+Select **Archive old threads** at the bottom of the sidebar to review how many threads were last updated more than three days (72 hours) ago. ThreadPalette checks eligibility before showing the count and again when you confirm. Each check skips pinned threads, thread trees, threads reporting work in progress, and threads with their own open terminal sessions. BB offers **Undo** after archiving.
+
+The age cutoff does not establish that a task is finished. Archiving keeps the conversation available in BB; it does not automatically copy its contents to a task board or specification.
 
 In each list, pinned threads precede unpinned threads; each part keeps its existing thread order. Unread threads are highlighted. Hidden and archived threads are omitted.
 

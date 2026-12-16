@@ -1,5 +1,5 @@
 const PAGE_SIZE = 200;
-const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+const THREE_DAYS = 3 * 24 * 60 * 60 * 1000;
 const inactiveStatuses = new Set(["pending", "idle", "error"]);
 
 export async function listArchiveThreads(threads, signal) {
@@ -29,7 +29,7 @@ export function archiveCandidateIds(threads, now = Date.now()) {
     && thread.archivedAt === null
     && thread.pinnedAt === null
     && Number.isFinite(thread.updatedAt)
-    && thread.updatedAt < now - SEVEN_DAYS
+    && thread.updatedAt < now - THREE_DAYS
     && inactiveStatuses.has(thread.status)
     && inactiveStatuses.has(thread.runtime.displayStatus)
     && thread.queuedWork === "none"
@@ -37,4 +37,16 @@ export function archiveCandidateIds(threads, now = Date.now()) {
     && !Object.values(thread.activity).some(count => count > 0)
     && !treeIds.has(thread.id)
   ).map(thread => thread.id);
+}
+
+export async function excludeOpenTerminals(ids, terminals, signal) {
+  const eligible = [];
+  for (const threadId of ids) {
+    if (signal.aborted) return [];
+    const { sessions } = await terminals.list({ scope: { kind: "thread", threadId }, signal });
+    if (!sessions.some(session => ["starting", "running", "disconnected"].includes(session.status))) {
+      eligible.push(threadId);
+    }
+  }
+  return eligible;
 }

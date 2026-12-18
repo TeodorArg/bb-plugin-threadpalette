@@ -12,12 +12,13 @@ test("thread completion parses the built-in level response before sending to App
   t.after(() => db.close());
   for (const sql of webPushMigrations) db.exec(sql);
 
-  const thread = { id: "thr_example", projectId: "proj_example", title: "Example", visibility: "visible" };
-  let onIdle;
+  const thread = { id: "thr_example", projectId: "proj_example", title: "Example", visibility: "visible", parentThreadId: null, lifecycleOwnerThreadId: null };
+  const events = {};
   let handlers;
   let levels = { [thread.id]: { own: "inherit", ancestorCap: null } };
   const bb = {
-    events: { on(event, handler) { assert.equal(event, "thread.idle"); onIdle = handler; } },
+    events: { on(event, handler) { events[event] = handler; } },
+    realtime: { publish() {} },
     http: { route() {} },
     rpc: { register(contract, methods) { handlers = methods; } },
     log: { info() {}, warn() {} },
@@ -35,6 +36,7 @@ test("thread completion parses the built-in level response before sending to App
   let language;
   const settings = { async get() { return { language }; } };
   registerWebPush(bb, db, settings);
+  const onIdle = events["thread.idle"];
   await handlers["webPush.subscribe"]({
     endpoint: "https://web.push.apple.com/example",
     keys: { p256dh: webPush.generateVAPIDKeys().publicKey, auth: randomBytes(16).toString("base64url") },
@@ -106,4 +108,18 @@ test("thread completion parses the built-in level response before sending to App
   levels = null;
   await assert.rejects(onIdle({ thread }), /Invalid thread notification levels/);
   assert.equal(send.mock.callCount(), 4);
+
+  levels = { [thread.id]: { own: "input-only", ancestorCap: null } };
+  await events["thread.active"]({ thread });
+  assert.equal(send.mock.callCount(), 4);
+  await events["interaction.pending"]({ thread, interaction: {} });
+  assert.equal(send.mock.callCount(), 5);
+  assert.equal(JSON.parse(send.mock.calls.at(-1).arguments[1]).heading, "Нужен ответ");
+  levels[thread.id].own = "all";
+  await events["thread.active"]({ thread });
+  assert.equal(send.mock.callCount(), 6);
+  for (const related of [{ parentThreadId: "thr_parent" }, { lifecycleOwnerThreadId: "thr_owner" }, { parentThreadId: undefined }]) {
+    await events["interaction.pending"]({ thread: { ...thread, ...related }, interaction: {} });
+  }
+  assert.equal(send.mock.callCount(), 6);
 });

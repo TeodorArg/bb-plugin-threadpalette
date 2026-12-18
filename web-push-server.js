@@ -1,6 +1,6 @@
 import { ECDH } from "node:crypto";
 import webPush from "web-push";
-import { webPushContract } from "./web-push-contract.js";
+import { isMainThread, webPushContract } from "./web-push-contract.js";
 import { workerScript } from "./web-push-worker.js";
 
 export const webPushMigrations = [
@@ -21,7 +21,7 @@ const threadLevels = {
   },
 };
 
-async function shouldNotify(bb, thread) {
+async function shouldNotify(bb, thread, needsInput = false) {
   const pluginId = "push-notifications";
   const [{ values }, rows] = await Promise.all([
     bb.sdk.plugins.getSettings({ pluginId }),
@@ -29,10 +29,9 @@ async function shouldNotify(bb, thread) {
       input: { keys: [thread.id] }, outputSchema: threadLevels }),
   ]);
   const row = rows[thread.id];
-  if (!values.webEnabled || !row || (row.ancestorCap && row.ancestorCap.level !== "all")) return false;
-  if (row.own !== "inherit") return row.own === "all";
-  if (thread.parentThreadId && values.childLevel !== "inherit") return values.childLevel === "all";
-  return values.defaultLevel === "all";
+  const allowed = level => level === "all" || (needsInput && level === "input-only");
+  if (!values.webEnabled || !row || (row.ancestorCap && !allowed(row.ancestorCap.level))) return false;
+  return allowed(row.own !== "inherit" ? row.own : values.defaultLevel);
 }
 
 export function registerWebPush(bb, db, settings) {
@@ -73,17 +72,24 @@ export function registerWebPush(bb, db, settings) {
     },
   });
 
-  bb.events.on("thread.idle", async ({ thread }) => {
-    if (thread.visibility !== "visible" || thread.archivedAt || thread.deletedAt) return;
+  async function notify(thread, kind) {
+    if (!isMainThread(thread)) return;
     const devices = all.all();
-    if (!devices.length || !await shouldNotify(bb, thread)) return;
+    if (kind !== "start" && !devices.length) return;
+    if (!await shouldNotify(bb, thread, kind === "input")) return;
     const { language } = await settings.get();
-    const payload = JSON.stringify({
+    const heading = kind === "start" ? (language === "ru" ? "Работа в треде началась" : "Turn started")
+      : kind === "input" ? (language === "ru" ? "Нужен ответ" : "Input needed")
+        : (language === "ru" ? "Работа в треде завершена" : "Turn finished");
+    const notice = {
       title: (thread.title?.trim() || thread.titleFallback?.trim() || thread.id).slice(0, 100),
       threadId: thread.id,
       projectId: thread.projectId,
-      heading: language === "ru" ? "Работа в треде завершена" : "Turn finished",
-    });
+      heading,
+    };
+    if (kind === "start") bb.realtime.publish("thread-start", notice);
+    if (!devices.length) return;
+    const payload = JSON.stringify(notice);
     const vapidDetails = { ...getKeys(), subject: "https://github.com/TeodorArg/bb-plugin-threadpalette" };
     await Promise.all(devices.map(async ({ endpoint, p256dh, auth }) => {
       try {
@@ -97,5 +103,8 @@ export function registerWebPush(bb, db, settings) {
         bb.log.warn("iPhone push failed (" + status + ").");
       }
     }));
-  });
+  }
+  bb.events.on("thread.active", ({ thread }) => notify(thread, "start"));
+  bb.events.on("thread.idle", ({ thread }) => notify(thread, "finish"));
+  bb.events.on("interaction.pending", ({ thread }) => notify(thread, "input"));
 }

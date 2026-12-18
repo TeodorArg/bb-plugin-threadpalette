@@ -1,8 +1,8 @@
-import { useBbContext, useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
+import { useBbContext, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useText } from "./language.js";
-import { workerPath } from "./web-push-contract.js";
+import { isMainThread, workerPath } from "./web-push-contract.js";
 
 function homeScreen() {
   return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
@@ -139,8 +139,8 @@ function PushSettings() {
   const buttonClass = "rounded-md border border-border px-3 py-2 text-sm disabled:opacity-50";
   return h("div", { className: "space-y-2" },
     h("p", { className: "text-sm text-muted-foreground" },
-      text("Show thread completion notifications on this iPhone when BB is in the background or closed.",
-        "Получайте на этом iPhone уведомления о завершении работы в треде, даже когда BB свёрнут или закрыт.")),
+      text("Show notifications when a main thread starts, finishes or needs input, even when BB is in the background or closed.",
+        "Получайте уведомления о начале и завершении работы в основном треде и о запросах ответа, даже когда BB свёрнут или закрыт.")),
     h("button", {
       type: "button", className: buttonClass, disabled: busy || (!setup && !error),
       onClick: setup ? toggle : () => { setError(""); setAttempt(value => value + 1); },
@@ -155,6 +155,8 @@ const bannerId = threadId => bannerPrefix + threadId;
 function SafariNotifications() {
   const text = useText();
   const rpc = useRpc();
+  const sdk = useSdk();
+  const pending = useRef(new Map());
   useEffect(() => {
     if (canSubscribe() && window.Notification?.permission === "granted") {
       refreshSubscription(rpc, text).catch(() => {
@@ -169,6 +171,7 @@ function SafariNotifications() {
   const current = useRef({ threadId, navigate, text });
   useLayoutEffect(() => {
     current.current = { threadId, navigate, text };
+    if (threadId) pending.current.delete(threadId);
     if (threadId && isIPhoneSafari()) toast.dismiss(bannerId(threadId));
   }, [threadId, navigate, text]);
 
@@ -182,20 +185,31 @@ function SafariNotifications() {
       if (document.visibilityState !== "visible" || !isIPhoneSafari()) return;
       let signal;
       try { signal = JSON.parse(event.data); } catch { return; }
-      if (signal?.type !== "plugin-signal" || signal.pluginId !== "push-notifications") return;
+      if (signal?.type !== "plugin-signal") return;
+      const start = signal.pluginId === "threadpalette" && signal.channel === "thread-start";
+      if (!start && signal.pluginId !== "push-notifications") return;
       const notice = signal.payload;
       if (typeof notice?.threadId !== "string") return;
       const id = bannerId(notice.threadId);
       if (signal.channel === "notification-dismiss") {
+        pending.current.delete(notice.threadId);
         toast.dismiss(id);
-      } else if (signal.channel === "notification" && Array.isArray(notice.channels)
-          && notice.channels.includes("web") && notice.threadId !== current.current.threadId
-          && typeof notice.title === "string" && typeof notice.body === "string") {
-        toast.message(notice.title, {
-          id,
-          description: notice.body,
-          action: { label: current.current.text("Open chat", "Открыть чат"), onClick: () => current.current.navigate.toThread(notice.threadId) },
-        });
+      } else if ((start || (signal.channel === "notification" && Array.isArray(notice.channels)
+          && notice.channels.includes("web"))) && notice.threadId !== current.current.threadId
+          && typeof notice.title === "string" && typeof (start ? notice.heading : notice.body) === "string") {
+        const token = {};
+        pending.current.set(notice.threadId, token);
+        sdk.threads.get({ threadId: notice.threadId }).then(thread => {
+          if (pending.current.get(notice.threadId) !== token || document.visibilityState !== "visible"
+              || current.current.threadId === notice.threadId) return;
+          pending.current.delete(notice.threadId);
+          if (!isMainThread(thread)) return;
+          toast.message(start ? notice.heading : notice.title, {
+            id,
+            description: start ? notice.title : notice.body,
+            action: { label: current.current.text("Open chat", "Открыть чат"), onClick: () => current.current.navigate.toThread(notice.threadId) },
+          });
+        }).catch(() => { if (pending.current.get(notice.threadId) === token) pending.current.delete(notice.threadId); });
       }
     }
 
@@ -216,6 +230,7 @@ function SafariNotifications() {
 
     function disconnect() {
       clearTimeout(retryTimer);
+      pending.current.clear();
       if (!socket) return;
       socket.onclose = socket.onopen = socket.onmessage = null;
       socket.close();
@@ -236,7 +251,7 @@ function SafariNotifications() {
         if (typeof id === "string" && id.startsWith(bannerPrefix)) toast.dismiss(id);
       }
     };
-  }, []);
+  }, [sdk]);
   return null;
 }
 

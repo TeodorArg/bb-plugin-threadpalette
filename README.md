@@ -1,6 +1,6 @@
 # ThreadPalette
 
-ThreadPalette groups related projects in the BB sidebar and keeps pinned threads first in each list. Give each project an icon or emoji. You can also get an iPhone alert when a turn finishes. The plugin interface is available in English and Russian.
+ThreadPalette groups related projects in the BB sidebar and keeps pinned threads first in each list. Give each project an icon or emoji. Get iPhone alerts when a main thread starts or finishes a turn, or requests input through BB's structured input controls. The plugin interface is available in English and Russian.
 
 **Requires BB >=0.51.0.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and keeps pinned threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.7.3
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.8.0
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -82,26 +82,39 @@ The new icon opens the same BB installation. Your phone manages shortcuts you ha
 
 ## iPhone notifications
 
-Enable **Web notifications** in BB's **Push notifications** plugin settings. Both notification modes use this switch and respect the thread's notification level.
+ThreadPalette notifies you when a main thread starts or finishes a turn, or opens a structured input request. These alerts appear as banners while you view BB in Safari on iPhone, or as push notifications from the installed Home Screen web app. Ordinary questions written in an agent's reply do not count as structured input requests.
 
-**While you're viewing BB in Safari**, a banner appears when another thread has a notification. Tap **Open chat** to go to that thread. With **Notify the device you're using first** enabled, BB can delay the banner by 90 seconds when you're working on another device. Reading the thread there cancels the delayed notice.
+Only visible, unarchived main threads qualify. Child threads and threads managed by another thread, including parallel agent work and reminders, are excluded from both modes even if notifications are explicitly enabled for them.
+
+### Notification preferences
+
+Enable **Web notifications** in BB's **Push notifications** plugin settings. For the main thread's effective notification level, **All** allows starts, finishes and structured input requests; **Input only** allows structured input requests; **Muted** disables these alerts. BB's native notification settings are independent: choosing **Muted** for child threads there is a separate user preference. ThreadPalette does not change that preference or suppress BB's other notification channels.
+
+### Banners in Safari
+
+While you're viewing BB in Safari on iPhone, a banner appears for an eligible main-thread event in another thread. Tap **Open chat** to go to that thread. BB's existing failure notices can also appear for eligible main threads.
+
+With **Notify the device you're using first** enabled, BB can delay finish, input-request and failure banners by 90 seconds when you're working on another device. Reading the thread there cancels the delayed notice. Start banners are immediate. This delay does not apply to ThreadPalette's lock-screen push.
 
 <img src="screenshots/foreground-banner.png" alt="A thread completion banner in BB with an Open chat button" width="400">
 
-**To receive completion notifications on the lock screen**, open BB over HTTPS on an iPhone running iOS 17 or later.
+### Lock-screen push
+
+Open BB over HTTPS on an iPhone running iOS 17 or later.
 
 1. In Safari, tap **Share > Add to Home Screen**. Turn on **Open as Web App** if Safari offers the option.
+
+   <img src="screenshots/iphone-notifications.png" alt="ThreadPalette settings instructing iPhone users to add BB to the Home Screen and open it from its icon" width="400">
+
 2. Open BB from its Home Screen icon. In ThreadPalette's plugin settings, tap **Turn on notifications**, then **Allow** when iOS asks.
-3. To test delivery, lock your phone and let a turn finish in a thread whose effective notification level is **All**. Tap the notification to open the thread.
+3. To try delivery, lock your phone and start or finish a turn in a main thread whose effective notification level is **All**. Tap the notification to open the thread.
 
-<img src="screenshots/iphone-notifications.png" alt="ThreadPalette settings on iPhone with the Turn on notifications button" width="400">
-
-ThreadPalette sends the thread title and a completion notice to each subscribed iPhone, even while you're working on another device. To stop these notifications on one phone, tap **Turn off notifications** in ThreadPalette's settings on that phone.
+ThreadPalette sends the thread title and event notice to each subscribed iPhone, even while you're working on another device. To stop these push notifications on one phone, tap **Turn off notifications** in ThreadPalette's settings on that phone.
 
 ## Build from source
 
 ```sh
-git clone --branch v0.7.3 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.8.0 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

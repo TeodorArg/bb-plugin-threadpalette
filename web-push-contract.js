@@ -4,6 +4,11 @@ export const workerPath = "/api/v1/plugins/threadpalette/http/push-worker.js";
 
 const isRecord = value => !!value && typeof value === "object" && !Array.isArray(value);
 
+export function isMainThread(thread) {
+  return thread?.visibility === "visible" && !thread.archivedAt && !thread.deletedAt
+    && thread.parentThreadId === null && thread.lifecycleOwnerThreadId === null;
+}
+
 function isAppleEndpoint(value) {
   if (typeof value !== "string" || value.length > 4096) return false;
   try {

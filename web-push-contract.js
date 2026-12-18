@@ -9,6 +9,23 @@ export function isMainThread(thread) {
     && thread.parentThreadId === null && thread.lifecycleOwnerThreadId === null;
 }
 
+export async function isOwnerTurn(sdk, threadId) {
+  let beforeSeq;
+  for (;;) {
+    const rows = await sdk.threads.events.list({ threadId, types: ["client/turn/requested"], order: "desc", limit: 100, ...(beforeSeq === undefined ? {} : { beforeSeq }) });
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+    for (const row of rows) {
+      const request = row.data;
+      const target = request?.target;
+      if (target?.kind === "steer" || (target?.kind === "auto" && target.expectedTurnId != null)) continue;
+      if (target?.kind !== "new-turn" && target?.kind !== "thread-start" && !(target?.kind === "auto" && target.expectedTurnId === null)) return false;
+      return request.initiator === "user" && request.senderThreadId === null && !request.originPluginId;
+    }
+    if (rows.length < 100 || rows.at(-1).seq == null || rows.at(-1).seq === beforeSeq) return false;
+    beforeSeq = rows.at(-1).seq;
+  }
+}
+
 function isAppleEndpoint(value) {
   if (typeof value !== "string" || value.length > 4096) return false;
   try {

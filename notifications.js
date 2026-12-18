@@ -2,7 +2,7 @@ import { useBbContext, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useText } from "./language.js";
-import { isMainThread, workerPath } from "./web-push-contract.js";
+import { isMainThread, isOwnerTurn, workerPath } from "./web-push-contract.js";
 
 function homeScreen() {
   return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
@@ -199,11 +199,11 @@ function SafariNotifications() {
           && typeof notice.title === "string" && typeof (start ? notice.heading : notice.body) === "string") {
         const token = {};
         pending.current.set(notice.threadId, token);
-        sdk.threads.get({ threadId: notice.threadId }).then(thread => {
+        Promise.all([sdk.threads.get({ threadId: notice.threadId }), isOwnerTurn(sdk, notice.threadId)]).then(([thread, ownerTurn]) => {
           if (pending.current.get(notice.threadId) !== token || document.visibilityState !== "visible"
               || current.current.threadId === notice.threadId) return;
           pending.current.delete(notice.threadId);
-          if (!isMainThread(thread)) return;
+          if (!isMainThread(thread) || !ownerTurn) return;
           toast.message(start ? notice.heading : notice.title, {
             id,
             description: start ? notice.title : notice.body,

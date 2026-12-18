@@ -16,13 +16,14 @@ test("thread completion parses the built-in level response before sending to App
   const events = {};
   let handlers;
   let levels = { [thread.id]: { own: "inherit", ancestorCap: null } };
+  let requests = [{ seq: 1, data: { initiator: "user", senderThreadId: null, target: { kind: "new-turn" } } }];
   const bb = {
     events: { on(event, handler) { events[event] = handler; } },
     realtime: { publish() {} },
     http: { route() {} },
     rpc: { register(contract, methods) { handlers = methods; } },
     log: { info() {}, warn() {} },
-    sdk: { plugins: {
+    sdk: { threads: { events: { async list() { return requests; } } }, plugins: {
       async getSettings() { return { values: { webEnabled: true, defaultLevel: "all" } }; },
       async callRpc({ pluginId, method, input, outputSchema }) {
         assert.equal(pluginId, "push-notifications");
@@ -122,4 +123,16 @@ test("thread completion parses the built-in level response before sending to App
     await events["interaction.pending"]({ thread: { ...thread, ...related }, interaction: {} });
   }
   assert.equal(send.mock.callCount(), 6);
+  requests = [
+    { seq: 3, data: { initiator: "agent", target: { kind: "auto", expectedTurnId: "turn-example" } } },
+    { seq: 2, data: { initiator: "user", target: { kind: "steer", expectedTurnId: "turn-example" } } },
+    { seq: 1, data: { initiator: "user", senderThreadId: null, target: { kind: "new-turn" } } },
+  ];
+  await onIdle({ thread });
+  assert.equal(send.mock.callCount(), 7);
+  requests = [{ seq: 1, data: { initiator: "system", senderThreadId: null, target: { kind: "new-turn" } } }];
+  await events["thread.active"]({ thread });
+  await onIdle({ thread });
+  await events["interaction.pending"]({ thread, interaction: {} });
+  assert.equal(send.mock.callCount(), 7);
 });

@@ -1,6 +1,6 @@
 import { ECDH } from "node:crypto";
 import webPush from "web-push";
-import { isMainThread, webPushContract } from "./web-push-contract.js";
+import { isMainThread, isOwnerTurn, webPushContract } from "./web-push-contract.js";
 import { workerScript } from "./web-push-worker.js";
 
 export const webPushMigrations = [
@@ -76,6 +76,7 @@ export function registerWebPush(bb, db, settings) {
     if (!isMainThread(thread)) return;
     const devices = all.all();
     if (kind !== "start" && !devices.length) return;
+    if (!await isOwnerTurn(bb.sdk, thread.id)) return;
     if (!await shouldNotify(bb, thread, kind === "input")) return;
     const { language } = await settings.get();
     const heading = kind === "start" ? (language === "ru" ? "Работа в треде началась" : "Turn started")

@@ -1,6 +1,6 @@
 # ThreadPalette
 
-ThreadPalette groups related projects in the BB sidebar and keeps pinned threads first in each list. Give each project an icon or emoji. Get iPhone alerts when a main thread starts or finishes a turn, or requests input through BB's structured input controls. The plugin interface is available in English and Russian.
+ThreadPalette groups related projects in the BB sidebar and keeps pinned threads first in each list. Give each project an icon or emoji. Get iPhone alerts for starts, finishes and structured input requests during turns you start in a main thread. The plugin interface is available in English and Russian.
 
 **Requires BB >=0.51.0.** [Install](#install) · [Sidebar](#sidebar) · [Project appearance](#project-appearance) · [Home screen icon](#home-screen-icon) · [iPhone notifications](#iphone-notifications)
 
@@ -11,7 +11,7 @@ ThreadPalette groups related projects in the BB sidebar and keeps pinned threads
 Run this command on the machine that hosts BB:
 
 ```sh
-bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.8.0
+bb plugin install git:https://github.com/TeodorArg/bb-plugin-threadpalette.git@v0.8.1
 ```
 
 In **Settings > Appearance > Interface**, set **Sidebar thread list** to **Projects and threads**. You can also select it from the command line:
@@ -82,9 +82,9 @@ The new icon opens the same BB installation. Your phone manages shortcuts you ha
 
 ## iPhone notifications
 
-ThreadPalette notifies you when a main thread starts or finishes a turn, or opens a structured input request. These alerts appear as banners while you view BB in Safari on iPhone, or as push notifications from the installed Home Screen web app. Ordinary questions written in an agent's reply do not count as structured input requests.
+ThreadPalette notifies you when a turn you start in a main thread begins, finishes, or opens a structured input request. These alerts appear as banners while you view BB in Safari on iPhone, or as push notifications from the installed Home Screen web app. Ordinary questions written in an agent's reply do not count as structured input requests.
 
-Only visible, unarchived main threads qualify. Child threads and threads managed by another thread, including parallel agent work and reminders, are excluded from both modes even if notifications are explicitly enabled for them.
+Only visible, unarchived main threads qualify. A new turn started automatically by a reminder or child report is excluded. Later assistant messages and child reports during a user-started turn do not disable its input or finish alerts. Child threads and threads managed by another thread, including parallel agent work and reminders, are excluded from both modes even if notifications are explicitly enabled for them.
 
 ### Notification preferences
 
@@ -95,6 +95,8 @@ Enable **Web notifications** in BB's **Push notifications** plugin settings. For
 While you're viewing BB in Safari on iPhone, a banner appears for an eligible main-thread event in another thread. Tap **Open chat** to go to that thread. BB's existing failure notices can also appear for eligible main threads.
 
 With **Notify the device you're using first** enabled, BB can delay finish, input-request and failure banners by 90 seconds when you're working on another device. Reading the thread there cancels the delayed notice. Start banners are immediate. This delay does not apply to ThreadPalette's lock-screen push.
+
+All ThreadPalette alerts, including iPhone push, start alerts and delayed Safari banners, use the thread's latest identifiable turn when checked. A newer turn can affect whether an earlier event produces an alert.
 
 <img src="screenshots/foreground-banner.png" alt="A thread completion banner in BB with an Open chat button" width="400">
 
@@ -114,7 +116,7 @@ ThreadPalette sends the thread title and event notice to each subscribed iPhone,
 ## Build from source
 
 ```sh
-git clone --branch v0.8.0 https://github.com/TeodorArg/bb-plugin-threadpalette.git
+git clone --branch v0.8.1 https://github.com/TeodorArg/bb-plugin-threadpalette.git
 cd bb-plugin-threadpalette
 npm ci
 bb plugin build .

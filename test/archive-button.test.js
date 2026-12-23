@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { archiveCandidateIds, excludeOpenTerminals, listArchiveThreads } from "../archive-candidates.js";
+import { archiveCandidateIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads } from "../archive-candidates.js";
 
 const source = readFileSync(new URL("../archive-button.js", import.meta.url), "utf8")
   .replace(/^import[\s\S]*?;\n/gm, "")
@@ -22,7 +22,7 @@ function setup(sdk, locale = 0) {
     Fragment: "fragment", Icon: "icon", AbortController,
     useSdk: () => sdk, useThreadRequests: () => ({ requestArchive: async ids => archived.push([...ids]) }),
     useState: hook, useRef: value => hook({ current: value })[0], useId: () => "id",
-    useEffect() {}, useLayoutEffect() {}, archiveCandidateIds, excludeOpenTerminals, listArchiveThreads,
+    useEffect() {}, useLayoutEffect() {}, archiveCandidateIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads,
   });
   return { archived, render() { cursor = 0; return component({ text: (...values) => values[locale] }); } };
 }
@@ -44,7 +44,7 @@ test("confirmation rechecks terminals, intersects confirmed IDs, and requires an
     ({ sessions: open.has(scope.threadId) ? [{ status: "running" }] : [] }) } });
   button(ui.render(), "Archive old threads").props.onClick();
   await tick();
-  assert.match(message(ui.render()), /Threads to archive: 2.*three days/);
+  assert.match(message(ui.render()), /Threads to archive: 2.*48 hours/);
   rows = [thread("a"), thread("b"), thread("new")];
   open = new Set(["b"]);
   button(ui.render(), "Archive").props.onClick();
@@ -54,6 +54,21 @@ test("confirmation rechecks terminals, intersects confirmed IDs, and requires an
   button(ui.render(), "Archive").props.onClick();
   await tick();
   assert.deepEqual(ui.archived, [["a"]]);
+});
+
+test("a hidden descendant's terminal removes its ancestor on confirmation", async () => {
+  const rows = [thread("parent"), { ...thread("hidden"), visibility: "hidden", parentThreadId: "parent" }];
+  let running = false;
+  const ui = setup({ threads: { list: async () => rows }, terminals: { list: async ({ scope }) =>
+    ({ sessions: running && scope.threadId === "hidden" ? [{ status: "running" }] : [] }) } });
+  button(ui.render(), "Archive old threads").props.onClick();
+  await tick();
+  assert.match(message(ui.render()), /Threads to archive: 1/);
+  running = true;
+  button(ui.render(), "Archive").props.onClick();
+  await tick();
+  assert.match(message(ui.render()), /No eligible threads.*selection changed/i);
+  assert.deepEqual(ui.archived, []);
 });
 
 test("an empty selection does not archive, and newly eligible IDs are not added", async () => {
@@ -99,7 +114,7 @@ test("terminal failures prevent archive on initial review and confirmation", asy
   assert.deepEqual(ui.archived, []);
 });
 
-test("cancel aborts terminal read and Russian review describes three days", async () => {
+test("cancel aborts terminal read and Russian review describes 48 hours", async () => {
   let signal;
   let release;
   const ui = setup({ threads: { list: async () => [thread("a")] }, terminals: { list: async query => {
@@ -117,6 +132,6 @@ test("cancel aborts terminal read and Russian review describes three days", asyn
   await tick();
   release({ sessions: [] });
   await tick();
-  assert.match(message(ui.render()), /больше трёх суток/);
+  assert.match(message(ui.render()), /больше 48 часов/);
   assert.deepEqual(ui.archived, []);
 });

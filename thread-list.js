@@ -1,7 +1,5 @@
 import {
   experimental_Icon as Icon,
-  experimental_ThreadActionsContextMenu as ThreadContextMenu,
-  experimental_ThreadActionsMenu as ThreadMenu,
   experimental_ThreadStatusGlyph as StatusGlyph,
   experimental_resolveThreadStatus as resolveStatus,
   experimental_useSidebarThreads as useSidebarThreads,
@@ -14,6 +12,7 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import AppearanceEditor, { ProjectIcon } from "./appearance-editor.js";
 import ArchiveButton from "./archive-button.js";
+import ThreadActions from "./thread-actions.js";
 import { useText } from "./language.js";
 import { useAppearances } from "./appearance-store.js";
 import { flatPageOptions, INITIAL_THREAD_ROWS, LoadRemainingPages, ProjectThreadPage } from "./sidebar-pages.js";
@@ -29,12 +28,8 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
   const active = thread.id === activeThreadId;
   const details = showDetails && [thread.providerId, thread.environment?.branchName].filter(Boolean).join(" · ");
 
-  function menuTrigger(props) {
-    return h("button", { ...props, type: "button", className: [props.className, "threadpalette-thread-menu"].filter(Boolean).join(" "), "aria-label": text("Thread actions", "Действия с тредом") }, "⋯");
-  }
-
-  return h(ThreadContextMenu, { thread },
-    h("div", { ref: rowRef, className: "threadpalette-thread-row", "data-threadpalette-unread": thread.isUnread && !active, "data-threadpalette-active": active, "data-threadpalette-pinned": thread.isPinned },
+  return h("div", { ref: rowRef, className: "threadpalette-thread-row", "data-threadpalette-unread": thread.isUnread && !active, "data-threadpalette-active": active, "data-threadpalette-pinned": thread.isPinned },
+    h(ThreadActions, { thread, text },
       h("a", {
         ...splitProps,
         href: thread.href,
@@ -51,8 +46,7 @@ function ThreadRow({ text, thread, projectName, activeThreadId, shortcutTarget, 
         details && h("small", { className: "threadpalette-thread-details", title: details }, details)),
       thread.isPinned && h("span", { className: "threadpalette-pin-marker", role: "img", "aria-label": text("Pinned thread", "Закреплённый тред"), title: text("Pinned thread", "Закреплённый тред") },
         h(Icon, { name: "Pin", "aria-hidden": true })),
-      projectName && h("small", { className: "threadpalette-thread-project" }, projectName)),
-      h(ThreadMenu, { thread, trigger: menuTrigger })));
+      projectName && h("small", { className: "threadpalette-thread-project" }, projectName))));
 }
 
 function ProjectHeading({ text, project, open, toggle, newThread, appearance, ready, edit }) {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { archiveCandidateIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads } from "../archive-candidates.js";
+import { archiveCandidateIds, automationTargetIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads } from "../archive-candidates.js";
 
 const source = readFileSync(new URL("../archive-button.js", import.meta.url), "utf8")
   .replace(/^import[\s\S]*?;\n/gm, "")
@@ -20,9 +20,10 @@ function setup(sdk, locale = 0) {
   const component = runInNewContext(`${source}; ArchiveButton`, {
     h: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity).filter(Boolean) }),
     Fragment: "fragment", Icon: "icon", AbortController,
-    useSdk: () => sdk, useThreadRequests: () => ({ requestArchive: async ids => archived.push([...ids]) }),
+    useSdk: () => ({ plugins: { callRpc: async ({ outputSchema }) => outputSchema.parse([]) }, ...sdk }),
+    useThreadRequests: () => ({ requestArchive: async ids => archived.push([...ids]) }),
     useState: hook, useRef: value => hook({ current: value })[0], useId: () => "id",
-    useEffect() {}, useLayoutEffect() {}, archiveCandidateIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads,
+    useEffect() {}, useLayoutEffect() {}, archiveCandidateIds, automationTargetIds, cascadeThreadIds, excludeOpenTerminals, listArchiveThreads,
   });
   return { archived, render() { cursor = 0; return component({ text: (...values) => values[locale] }); } };
 }

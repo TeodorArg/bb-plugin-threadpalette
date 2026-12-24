@@ -61,6 +61,31 @@ export function cascadeThreadIds(threads, roots) {
   return [...seen];
 }
 
+// A target-scoped lookup includes automations in every project, including
+// damaged rows whose enabled state is unavailable. Preserve those targets too.
+const automationListSchema = {
+  parse(value) {
+    if (!Array.isArray(value) || value.some(row => !row || typeof row !== "object"
+      || (!row.problem && typeof row.enabled !== "boolean"))) {
+      throw new Error("Invalid automation list");
+    }
+    return value;
+  },
+};
+
+export async function automationTargetIds(ids, plugins, signal) {
+  const protectedIds = new Set();
+  for (const threadId of ids) {
+    if (signal.aborted) return protectedIds;
+    const rows = await plugins.callRpc({
+      pluginId: "automations", method: "automations_list", input: { targetThreadId: threadId },
+      outputSchema: automationListSchema, signal,
+    });
+    if (rows.some(row => row.problem || row.enabled)) protectedIds.add(threadId);
+  }
+  return protectedIds;
+}
+
 export async function excludeOpenTerminals(ids, terminals, signal) {
   const eligible = [];
   for (const threadId of ids) {

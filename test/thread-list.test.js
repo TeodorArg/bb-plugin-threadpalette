@@ -19,7 +19,7 @@ function sidebar(threads, paged = false, pinScope = threads, fixture = {}) {
   const render = runInNewContext(`${source}; ThreadList`, {
     h: (type, props, ...children) => typeof type === "function"
       ? type({ ...props, children }) : { type, props: props ?? {}, children: children.flat(Infinity).filter(Boolean) },
-    Fragment: "fragment", Icon: "icon", ThreadContextMenu: "context-menu", ThreadMenu: "menu",
+    Fragment: "fragment", Icon: "icon", ThreadActions: ({ children }) => children[0],
     StatusGlyph: "status", ThreadTitle: "title", ArchiveButton: "archive", AppearanceEditor: "editor",
     ProjectIcon: "project-icon", LoadRemainingPages: "load-pages",
     ProjectThreadPage: ({ projectId, report }) => {
